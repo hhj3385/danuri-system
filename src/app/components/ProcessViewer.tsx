@@ -1,19 +1,15 @@
-import Process_4_3_Slide from "./Process_4_3_Slide";
-import Process_4_1_Slide from "./Process_4_1_Slide";
-import Process_4_2_Slide from "./Process_4_2_Slide";
 import ProcessOverviewSlide from "./ProcessOverviewSlide";
 import ProcessListSlide from "./ProcessListSlide";
 import DanuriFullProcessSlide from "./DanuriFullProcessSlide";
-import Process_1_1_Slide from "./Process_1_1_Slide";
-import Process_1_2_Slide from "./Process_1_2_Slide";
-import Process_2_1_Slide from "./Process_2_1_Slide";
-import Process_2_2_Slide from "./Process_2_2_Slide";
-import Process_2_3_Slide from "./Process_2_3_Slide";
-import Process_3_1_Slide from "./Process_3_1_Slide";
-import Process_3_2_Slide from "./Process_3_2_Slide";
-import Process_3_3_Slide from "./Process_3_3_Slide";
-import Process_4_4_Slide from "./Process_4_4_Slide";
-import Process_4_5_Slide from "./Process_4_5_Slide";
+import Process_G1_Slide from "./Process_G1_Slide";
+import Process_G2A_Slide from "./Process_G2A_Slide";
+import Process_G2B_Slide from "./Process_G2B_Slide";
+import Process_G3A_Slide from "./Process_G3A_Slide";
+import Process_G3B_Slide from "./Process_G3B_Slide";
+import Process_G3_L3_Slide from "./Process_G3_L3_Slide";
+import Process_G4A_Slide from "./Process_G4A_Slide";
+import Process_G4B_Slide from "./Process_G4B_Slide";
+import Process_G4_L3_Slide from "./Process_G4_L3_Slide";
 import React, { useState } from "react";
 import { exportProcessPdf, PdfProgress } from "./processPdfExport";
 import { FileDown, GitBranch, ChevronLeft, ChevronRight } from "lucide-react";
@@ -24,35 +20,31 @@ const FIGMA_SIDEBAR_W = 326;
 // ── 새 목차 기반 슬라이드 목록 ────────────────────────────────────────────────
 export const PROCESS_SLIDES = [
   // ── 0. 프로세스 정의서 ────────────────────────────────────────────────────
-  { group: "0",  title: "0.1. 프로세스 정의서 개요", sub: "정의서 개요",   Component: ProcessOverviewSlide },
-  { group: "0",  title: "0.2. 프로세스 목차",         sub: "프로세스 목차", Component: ProcessListSlide },
-  { group: "0",  title: "0.3. 프로세스 전체 구조도",  sub: "전체 구조도",   Component: DanuriFullProcessSlide },
-  // ── 1. 회원가입/생성 및 로그인 ─────────────────────────────────────────────────
-  { group: "1",  title: "1.1. 회원가입/생성",               sub: "회원가입/생성",      Component: Process_1_1_Slide },
-  { group: "1",  title: "1.2. 로그인",                 sub: "로그인",        Component: Process_1_2_Slide },
+  { group: "0", title: "0.1. 프로세스 정의서 개요", sub: "정의서 개요",  Component: ProcessOverviewSlide },
+  { group: "0", title: "0.2. 프로세스 목차",         sub: "프로세스 목차", Component: ProcessListSlide },
+  { group: "0", title: "0.3. 프로세스 전체 구조도",  sub: "L1 전체 구조", Component: DanuriFullProcessSlide },
+  // ── 1. 사용자 관리 ────────────────────────────────────────────────────────
+  { group: "1", title: "1. 사용자 관리 프로세스",     sub: "1.1~1.2",      Component: Process_G1_Slide },
   // ── 2. 프로젝트 관리 ──────────────────────────────────────────────────────
-  { group: "2",  title: "2.1. 프로젝트 생성",          sub: "프로젝트 생성", Component: Process_2_1_Slide },
-  { group: "2",  title: "2.2. 프로젝트 환경 설정",     sub: "환경 설정",     Component: Process_2_2_Slide },
-  { group: "2",  title: "2.3. 권한 및 멤버 관리",      sub: "권한/멤버",     Component: Process_2_3_Slide },
+  { group: "2", title: "2A. 프로젝트 초기 설정 · 환경 설정", sub: "2.1~2.2", Component: Process_G2A_Slide },
+  { group: "2", title: "2B. 권한 및 멤버 관리",              sub: "2.3",     Component: Process_G2B_Slide },
   // ── 3. 인시던트/요청(SR) 관리 ────────────────────────────────────────────
-  { group: "3",  title: "3.1. SR 등록",                sub: "SR 등록",       Component: Process_3_1_Slide },
-  { group: "3",  title: "3.2. 티켓 접수 및 분류",      sub: "AI 티켓 분류",  Component: Process_3_2_Slide },
-  { group: "3",  title: "3.3. 담당자 배정",             sub: "티켓 검토 및 담당자 확정", Component: Process_3_3_Slide },
+  { group: "3", title: "3A. 대시보드 조회 · SR 등록",    sub: "3.1~3.2",   Component: Process_G3A_Slide },
+  { group: "3", title: "3B. 티켓 분류 · 배정 · 처리 종료", sub: "3.3~3.5", Component: Process_G3B_Slide },
+  { group: "3", title: "3-L3. AI 2-Layer 분류 상세",    sub: "3.3.1 상세", Component: Process_G3_L3_Slide },
   // ── 4. 변경 관리 ──────────────────────────────────────────────────────────
-  { group: "4",  title: "4.1. 변경 계획 수립",         sub: "변경 계획 및 리스크 평가", Component: Process_4_1_Slide },
-  { group: "4",  title: "4.2. 변경 승인 (CAB/ECAB)",   sub: "변경 승인 및 라우팅",     Component: Process_4_2_Slide },
-  { group: "4",  title: "4.3. 변경 작업 수행 및 이력 관리", sub: "작업 실행 및 상세 이력 기록", Component: Process_4_3_Slide },
-  { group: "4",  title: "4.4. 테스트 및 검증",         sub: "테스트/검증",   Component: Process_4_4_Slide },
-  { group: "4",  title: "4.5. 배포 및 변경 종료",      sub: "배포/종료",     Component: Process_4_5_Slide },
+  { group: "4", title: "4A. 변경 계획 수립 · 승인",   sub: "4.1~4.2",  Component: Process_G4A_Slide },
+  { group: "4", title: "4B. 변경 작업 · 테스트 · 배포 종료", sub: "4.3~4.5", Component: Process_G4B_Slide },
+  { group: "4", title: "4-L3. CAB/ECAB 승인 상세",    sub: "4.2 상세",  Component: Process_G4_L3_Slide },
 ];
 
 // ── 그룹 메타 (사이드바 섹션 헤더 표시용) ──────────────────────────────────────
 const GROUP_META: Record<string, { label: string; color: string }> = {
   "0": { label: "프로세스 정의서",           color: "#6b7280" },
-  "1": { label: "회원가입/생성 및 로그인",        color: "#7c3aed" },
-  "2": { label: "프로젝트 관리",             color: "#3b82f6" },
-  "3": { label: "인시던트/요청(SR) 관리",    color: "#10b981" },
-  "4": { label: "변경 관리",                 color: "#f59e0b" },
+  "1": { label: "사용자 관리",               color: "#7c3aed" },
+  "2": { label: "프로젝트 관리",             color: "#1d4ed8" },
+  "3": { label: "인시던트/요청(SR) 관리",    color: "#0f766e" },
+  "4": { label: "변경 관리",                 color: "#b45309" },
 };
 
 export const PROCESS_TOTAL = PROCESS_SLIDES.length;

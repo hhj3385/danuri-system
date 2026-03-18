@@ -35,3 +35,4 @@ updated: 2026-03-16
 |------|-----------|
 | 2026-03-16 | doc.md 최초 생성 |
 | 2026-03-16 | dead import 제거: Process22Slide, Process31Slide, Process32Slide, Process33Slide |
+| 2026-03-18 | 슬라이드 계층 3-tier 전환: L2 단위 15개 → 그룹 단위 7+2개. PROCESS_SLIDES·GROUP_META·import 전면 교체 |
