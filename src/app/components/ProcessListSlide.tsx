@@ -17,11 +17,11 @@ const PROCESS_GROUPS = [
   },
   {
     id: "1",
-    title: "회원가입/생성 및 로그인",
+    title: "사용자 관리",
     color: "#7c3aed",
     items: [
-      { num: "1.1", label: "회원가입/생성", note: "" },
-      { num: "1.2", label: "로그인",   note: "" },
+      { num: "1.1", label: "개별 사용자 회원가입 및 로그인", note: "" },
+      { num: "1.2", label: "사용자 관리 기본 설정",          note: "" },
     ],
   },
   {
@@ -29,9 +29,9 @@ const PROCESS_GROUPS = [
     title: "프로젝트 관리",
     color: "#1d4ed8",
     items: [
-      { num: "2.1", label: "프로젝트 생성",    note: "" },
+      { num: "2.1", label: "프로젝트 초기 설정", note: "" },
       { num: "2.2", label: "프로젝트 환경 설정", note: "" },
-      { num: "2.3", label: "권한 및 멤버 관리", note: "" },
+      { num: "2.3", label: "권한 및 멤버 관리",  note: "" },
     ],
   },
   {
@@ -39,9 +39,11 @@ const PROCESS_GROUPS = [
     title: "인시던트/요청(SR) 관리",
     color: "#0f766e",
     items: [
-      { num: "3.1", label: "SR 등록",          note: "" },
-      { num: "3.2", label: "티켓 접수 및 분류", note: "" },
-      { num: "3.3", label: "담당자 배정",       note: "" },
+      { num: "3.1", label: "대시보드 및 요청 조회", note: "" },
+      { num: "3.2", label: "서비스 요청(SR) 등록",  note: "" },
+      { num: "3.3", label: "티켓 접수 및 분류",     note: "" },
+      { num: "3.4", label: "담당자 배정",           note: "" },
+      { num: "3.5", label: "티켓 처리 및 종료",     note: "" },
     ],
   },
   {
