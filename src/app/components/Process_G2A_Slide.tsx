@@ -4,191 +4,249 @@ import { ProcessLeftPanel, LpStandardLegend } from "./ProcessLeftPanel";
 import { ProcessRightPanel, rpTypeMeta, RpItem } from "./ProcessRightPanel";
 
 const S  = 2.65;
-const LP = S * 0.78;
-const RP = S * 0.612;
 const FP = "'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif";
 const FN = "'Noto Sans KR', sans-serif";
 const FM = "'Monaco', 'Menlo', 'Consolas', monospace";
 function px(n: number) { return Math.round(n * S); }
-function lp(n: number) { return Math.round(n * LP); }
-function rp(n: number) { return Math.round(n * RP); }
-function cp(n: number) { return Math.round(n * S * 0.60); }
-
-function hexToRgba(hex: string, alpha: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r},${g},${b},${alpha})`;
+function rgba(hex: string, a: number) {
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
 }
 
 const ACCENT = "#1d4ed8";
+const VW = 900, VH = 610;
+const AC = "#93c5fd";
 
 function toRpItem(
   num: string, title: string, description: string,
   type: "screen" | "backend" | "lifecycle" | "mixed",
   tag?: string,
-  extra?: { extraBadge?: { label: string; color: string; bg: string } }
 ): RpItem {
   const m = rpTypeMeta(type);
-  return {
-    num, title, description,
-    actions: [description],
+  return { num, title, description, actions: [description],
     typeLabel: m.label, typeColor: m.color, typeBg: m.bg, accentColor: m.accent,
-    ...(tag ? { tag } : {}),
-    ...(extra?.extraBadge ? { extraBadge: extra.extraBadge } : {}),
-  };
+    ...(tag ? { tag } : {}) };
 }
 
 const ITEMS: RpItem[] = [
-  toRpItem("2.1.1", "신규 프로젝트 생성", "신규 프로젝트(워크스페이스) 생성 및 프로젝트 오너 지정", "screen", "최고 관리자/사내 임직원"),
-  toRpItem("2.1.2", "프로젝트 기본 설정", "프로젝트명·설명·기간·고객사 매핑 등 기본 메타데이터 설정", "screen", "프로젝트 오너"),
-  toRpItem("2.1.3", "프로젝트 등록", "프로젝트 생성 완료 후 시스템 DB 등록 및 프로젝트 고유 ID 자동 발번", "backend", "시스템 자동"),
-  toRpItem("2.2.1", "알림 및 SLA 설정", "프로젝트별 SLA 임계치·알림 규칙·에스컬레이션 정책 설정", "screen", "프로젝트 오너"),
-  toRpItem("2.2.2", "카테고리 및 유형 설정", "SR/인시던트 카테고리 트리 구성 및 유형(질문/장애/개선 등) 코드 관리", "screen", "프로젝트 오너"),
-  toRpItem("2.2.3", "연동 시스템 설정", "외부 시스템(Jira·Slack·이메일 등) API 연동 설정 및 웹훅 구성", "screen", "프로젝트 오너"),
-  toRpItem("2.2.4", "변경 환경 설정", "변경 관리 3-트랙(표준/일반/긴급) 분기 기준, CAB/ECAB 승인자 풀, 표준 변경 유형 사전 정의", "screen", "프로젝트 오너"),
-  toRpItem("2.2.5", "프로젝트 키 설정", "프로젝트 고유 접두어 키(예: PROJ-001) 설정 및 티켓 번호 체계 구성", "screen", "프로젝트 오너"),
+  toRpItem("2.1.1",  "전체 프로젝트 대시보드",     "1.1.5a 관리자 대시보드 진입 후 전체 프로젝트 현황 조회. '신규 생성' 클릭 시 2.1.2 / 기존 프로젝트 선택 시 2.1.4로 분기",                        "screen",  "최고 관리자(System) / PM"),
+  toRpItem("2.1.2",  "신규 프로젝트 생성",          "프로젝트명·설명·기간·고객사 매핑 등 기본 정보 입력 후 제출 → 2.1.3 DB 등록 트리거",                                                               "screen",  "최고 관리자(System)"),
+  toRpItem("2.1.3",  "프로젝트 DB 등록 및 ID 발번", "프로젝트 생성 완료 후 시스템 DB 등록 및 프로젝트 고유 ID 자동 발번. 완료 후 2.1.4 개별 대시보드로 자동 진입",                                     "backend", "시스템"),
+  toRpItem("2.1.4",  "개별 프로젝트 대시보드",      "신규 생성(2.1.3 완료) 또는 기존 프로젝트 선택 시 진입하는 허브. 이하 2.2.x 환경 설정, 2.3.x 멤버 관리가 모두 이 대시보드에서 분기",               "screen",  "최고 관리자(System) / PM / Agent"),
+  toRpItem("2.2.1a", "카테고리 및 유형 구성",       "SR/인시던트 카테고리 트리 구성 및 유형(질문/장애/개선 등) 코드 관리",                                                                               "screen",  "PM"),
+  toRpItem("2.2.1b", "SLA 및 에스컬레이션 설정",    "우선순위별(P1~P4) SLA 임계치·에스컬레이션 정책 설정. 설정값이 3.1.3 SLA 현황 집계에 실시간 반영",                                                  "screen",  "PM"),
+  toRpItem("2.2.1c", "알림 채널 연동",              "외부 시스템(Slack·이메일 등) API 연동 설정 및 웹훅 구성",                                                                                           "screen",  "PM"),
+  toRpItem("2.2.1d", "템플릿/필드 관리",            "SR 등록 양식의 커스텀 필드·필수 항목 구성 및 템플릿 관리",                                                                                         "screen",  "PM"),
+  toRpItem("2.2.2",  "변경 환경 설정",              "변경 관리 3-트랙(표준/일반/긴급) 분기 기준, CAB/ECAB 승인자 풀 정의. 설정값이 4.1.3 라우팅 판정에 적용",                                           "screen",  "PM"),
+  toRpItem("2.2.3",  "프로젝트 키 설정",            "프로젝트 고유 접두어 키(예: PROJ-001) 설정. 설정값이 3.2.2 접수번호 체번 시 접두어로 적용",                                                         "screen",  "PM"),
 ];
 
-/* ─── Divider ─── */
-function Divider() {
-  return <div style={{ width: px(0.831), height: px(10), background: "#d9d9d9", flexShrink: 0 }} />;
+/* ── SVG 헬퍼 ──────────────────────────────────────────────────── */
+function Pill({ cx, y, w, h, label, dark }: { cx: number; y: number; w: number; h: number; label: string; dark?: boolean }) {
+  return (
+    <g>
+      <rect x={cx - w/2} y={y} width={w} height={h} rx={h/2} fill={dark ? "#111827" : ACCENT} />
+      <text x={cx} y={y + h/2 + 5} textAnchor="middle" fill="#fff" fontSize="14" fontFamily={FN} fontWeight="700">{label}</text>
+    </g>
+  );
 }
 
-/* ─── ArrowDown ─── */
-function ArrowDown() {
+function SecHead({ y, h, num, title }: { y: number; h: number; num: string; title: string }) {
   return (
-    <div style={{ height: cp(22), display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <svg width={cp(12)} height={cp(22)} viewBox="0 0 12 22" fill="none">
-        <line x1="6" y1="0" x2="6" y2="14" stroke="#374151" strokeWidth="2.5" />
-        <path d="M2 10L6 21L10 10" fill="#374151" />
+    <g>
+      <rect x={0} y={y} width={VW} height={h} fill={rgba(ACCENT, 0.10)} />
+      <rect x={0} y={y} width={5} height={h} fill={ACCENT} />
+      <text x={16} y={y + h/2 + 5} fill={ACCENT} fontSize="13" fontFamily={FM} fontWeight="700">{num}</text>
+      <text x={62} y={y + h/2 + 5} fill="#1f2937" fontSize="13" fontFamily={FN} fontWeight="800">{title}</text>
+    </g>
+  );
+}
+
+type NType = "screen" | "backend";
+function Node({ cx, y, w, h, num, lines, actor, type, sel, onClick }: {
+  cx: number; y: number; w: number; h: number;
+  num: string; lines: string[]; actor: string;
+  type: NType; sel: boolean; onClick: () => void;
+}) {
+  const x = cx - w/2;
+  const fill   = type === "screen" ? (sel ? rgba(ACCENT,0.15) : rgba(ACCENT,0.07)) : (sel ? "#e2e8f0" : "#f1f5f9");
+  const stroke = type === "screen" ? (sel ? ACCENT : rgba(ACCENT,0.45)) : (sel ? "#64748b" : "#94a3b8");
+  const sw     = sel ? 2 : 1.5;
+  const nc     = type === "screen" ? ACCENT : "#64748b";
+
+  const numY = y + 16;
+  const d1Y  = y + 22;
+  const d2Y  = y + h - 19;
+  const actY = y + h - 7;
+  const nY1  = lines.length === 1 ? y + h/2 + 2 : y + h/2 - 7;
+  const nY2  = y + h/2 + 8;
+
+  return (
+    <g onClick={onClick} style={{ cursor: "pointer" }}>
+      <rect x={x} y={y} width={w} height={h} rx="8" fill={fill} stroke={stroke} strokeWidth={sw} />
+      <text x={cx} y={numY} textAnchor="middle" fill={nc} fontSize="10.5" fontFamily={FM} fontWeight="600">{num}</text>
+      <line x1={x+10} y1={d1Y} x2={x+w-10} y2={d1Y} stroke={rgba(type==="screen"?ACCENT:"#94a3b8",0.2)} strokeWidth="0.8"/>
+      {lines.length === 1
+        ? <text x={cx} y={nY1} textAnchor="middle" fill="#1f2937" fontSize="13" fontFamily={FN} fontWeight="700">{lines[0]}</text>
+        : <>{lines.map((l, i) => (
+            <text key={i} x={cx} y={i===0?nY1:nY2} textAnchor="middle" fill="#1f2937" fontSize="12.5" fontFamily={FN} fontWeight="700">{l}</text>
+          ))}</>
+      }
+      <line x1={x+10} y1={d2Y} x2={x+w-10} y2={d2Y} stroke={rgba(type==="screen"?ACCENT:"#94a3b8",0.15)} strokeWidth="0.8"/>
+      <text x={cx} y={actY} textAnchor="middle" fill="#9ca3af" fontSize="9" fontFamily={FN}>{actor}</text>
+    </g>
+  );
+}
+
+function Arr({ cx, y1, y2 }: { cx: number; y1: number; y2: number }) {
+  return (
+    <g>
+      <line x1={cx} y1={y1} x2={cx} y2={y2-8} stroke={AC} strokeWidth="1.8"/>
+      <polygon points={`${cx-4.5},${y2-10} ${cx+4.5},${y2-10} ${cx},${y2}`} fill={AC}/>
+    </g>
+  );
+}
+function VL({ cx, y1, y2 }: { cx: number; y1: number; y2: number }) {
+  return <line x1={cx} y1={y1} x2={cx} y2={y2} stroke={AC} strokeWidth="1.8"/>;
+}
+function HL({ x1, x2, y }: { x1: number; x2: number; y: number }) {
+  return <line x1={x1} y1={y} x2={x2} y2={y} stroke={AC} strokeWidth="1.8"/>;
+}
+function FanOut({ srcCx, srcY, busY, targets }: { srcCx: number; srcY: number; busY: number; targets: { cx: number; top: number }[] }) {
+  const xs = targets.map(t => t.cx);
+  return (
+    <g>
+      <VL cx={srcCx} y1={srcY} y2={busY}/>
+      <HL x1={Math.min(...xs)} x2={Math.max(...xs)} y={busY}/>
+      {targets.map((t,i) => <Arr key={i} cx={t.cx} y1={busY} y2={t.top}/>)}
+    </g>
+  );
+}
+function FanIn({ sources, busY, tgtCx, tgtTop }: { sources: { cx: number; bot: number }[]; busY: number; tgtCx: number; tgtTop: number }) {
+  const xs = sources.map(s => s.cx);
+  return (
+    <g>
+      {sources.map((s,i) => <VL key={i} cx={s.cx} y1={s.bot} y2={busY}/>)}
+      <HL x1={Math.min(...xs)} x2={Math.max(...xs)} y={busY}/>
+      <Arr cx={tgtCx} y1={busY} y2={tgtTop}/>
+    </g>
+  );
+}
+
+/* ── CenterPanel ────────────────────────────────────────────────── */
+function CenterPanel({ selected, onSelect }: { selected: number; onSelect: (i: number) => void }) {
+  const yStart  = 10;
+  const yH21    = 56;  const hH  = 30;
+  const y211    = 96;  const h211 = 70;
+  const y212    = 176; const h212 = 70;
+  const y213    = 256; const h213 = 65;
+  const y214    = 331; const h214 = 70;
+  const yH22    = 411;
+  const fo22Bus = 451;
+  const y22     = 461; const h22  = 70;
+  const fiEBus  = 541;
+  const yEnd    = 556;
+
+  const cxSeq = 450;
+  const wSeq  = 210;
+  const cx22  = [75, 225, 375, 525, 675, 825];
+  const w22   = 130;
+
+  const items22 = [
+    { num: "2.2.1a", lines: ["카테고리 및", "유형 구성"],   actor: "PM", idx: 4 },
+    { num: "2.2.1b", lines: ["SLA 및",     "에스컬레이션"], actor: "PM", idx: 5 },
+    { num: "2.2.1c", lines: ["알림 채널 연동"],             actor: "PM", idx: 6 },
+    { num: "2.2.1d", lines: ["템플릿/필드 관리"],           actor: "PM", idx: 7 },
+    { num: "2.2.2",  lines: ["변경 환경 설정"],             actor: "PM", idx: 8 },
+    { num: "2.2.3",  lines: ["프로젝트 키 설정"],           actor: "PM", idx: 9 },
+  ];
+
+  return (
+    <div style={{ flex:1, minWidth:0, overflow:"auto", background:"#fafafa", display:"flex", alignItems:"center", justifyContent:"center" }}>
+      <svg viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="xMidYMid meet"
+        style={{ width:"100%", height:"100%", maxWidth:`${px(VW)}px`, maxHeight:`${px(VH)}px` }}>
+
+        <Arr cx={cxSeq} y1={yStart+36} y2={yH21}/>
+        <Arr cx={cxSeq} y1={yH21+hH}   y2={y211}/>
+        <Arr cx={cxSeq} y1={y211+h211} y2={y212}/>
+        <Arr cx={cxSeq} y1={y212+h212} y2={y213}/>
+        <Arr cx={cxSeq} y1={y213+h213} y2={y214}/>
+        <Arr cx={cxSeq} y1={y214+h214} y2={yH22}/>
+        <FanOut srcCx={cxSeq} srcY={yH22+hH} busY={fo22Bus}
+          targets={cx22.map((cx) => ({ cx, top: y22 }))}/>
+        <FanIn sources={cx22.map(cx => ({ cx, bot: y22+h22 }))} busY={fiEBus} tgtCx={cxSeq} tgtTop={yEnd}/>
+
+        <Pill cx={cxSeq} y={yStart} w={220} h={36} label="관리자 대시보드 진입"/>
+        <SecHead y={yH21} h={hH} num="2.1" title="프로젝트 초기 설정"/>
+        <Node cx={cxSeq} y={y211} w={wSeq} h={h211} num="2.1.1"
+          lines={["전체 프로젝트 대시보드"]} actor="최고 관리자(System) / PM"
+          type="screen" sel={selected===0} onClick={() => onSelect(0)}/>
+        <Node cx={cxSeq} y={y212} w={wSeq} h={h212} num="2.1.2"
+          lines={["신규 프로젝트 생성"]} actor="최고 관리자(System)"
+          type="screen" sel={selected===1} onClick={() => onSelect(1)}/>
+        <Node cx={cxSeq} y={y213} w={wSeq} h={h213} num="2.1.3"
+          lines={["프로젝트 DB 등록", "및 ID 발번"]} actor="시스템"
+          type="backend" sel={selected===2} onClick={() => onSelect(2)}/>
+        <Node cx={cxSeq} y={y214} w={wSeq} h={h214} num="2.1.4"
+          lines={["개별 프로젝트 대시보드"]} actor="최고 관리자(System) / PM / Agent"
+          type="screen" sel={selected===3} onClick={() => onSelect(3)}/>
+
+        <SecHead y={yH22} h={hH} num="2.2" title="프로젝트 환경 설정"/>
+        {items22.map((item, i) => (
+          <Node key={item.num} cx={cx22[i]} y={y22} w={w22} h={h22} num={item.num}
+            lines={item.lines} actor={item.actor}
+            type="screen" sel={selected===item.idx} onClick={() => onSelect(item.idx)}/>
+        ))}
+
+        <Pill cx={cxSeq} y={yEnd} w={230} h={36} label="프로젝트 운영 준비 완료" dark/>
       </svg>
     </div>
   );
 }
 
-/* ─── FlowStart / FlowEnd ─── */
-function FlowStart({ label, sub }: { label: string; sub: string }) {
-  return (
-    <div style={{ background: ACCENT, borderRadius: cp(8), padding: `${cp(10)}px ${cp(24)}px`, textAlign: "center" }}>
-      <div style={{ fontFamily: FN, fontSize: cp(10), fontWeight: 700, color: "#fff" }}>{label}</div>
-      <div style={{ fontFamily: FM, fontSize: cp(8), color: "rgba(255,255,255,0.7)", marginTop: cp(2) }}>{sub}</div>
-    </div>
-  );
-}
+/* ── Divider ────────────────────────────────────────────────────── */
+function Divider() { return <div style={{ width:px(0.831), height:px(10), background:"#d9d9d9", flexShrink:0 }}/>; }
 
-function FlowEnd({ label }: { label: string }) {
-  return (
-    <div style={{ background: "#111", borderRadius: cp(8), padding: `${cp(10)}px ${cp(24)}px`, textAlign: "center" }}>
-      <div style={{ fontFamily: FN, fontSize: cp(10), fontWeight: 700, color: "#fff" }}>{label}</div>
-    </div>
-  );
-}
-
-/* ─── FlowL2Node ─── */
-function FlowL2Node({ num, title, l3Count, active, onClick }: { num: string; title: string; l3Count: number; active: boolean; onClick: () => void }) {
-  return (
-    <div
-      onClick={onClick}
-      style={{
-        background: active ? hexToRgba(ACCENT, 0.12) : hexToRgba(ACCENT, 0.06),
-        border: active ? `2px solid ${ACCENT}` : `1.5px solid ${hexToRgba(ACCENT, 0.3)}`,
-        borderRadius: 9999,
-        padding: `${cp(12)}px ${cp(28)}px`,
-        cursor: "pointer",
-        textAlign: "center",
-        transition: "all 0.15s ease",
-      }}
-    >
-      <div style={{ fontFamily: FM, fontSize: cp(9), color: ACCENT, fontWeight: 600 }}>{num}</div>
-      <div style={{ fontFamily: FN, fontSize: cp(10.5), fontWeight: 700, color: "#111", marginTop: cp(2) }}>{title}</div>
-      <div style={{ fontFamily: FN, fontSize: cp(8), color: "#9ca3af", marginTop: cp(2) }}>{l3Count}개 세부 단계</div>
-    </div>
-  );
-}
-
-/* ─── CenterPanel ─── */
-function CenterPanel({ selected, onSelect }: { selected: number; onSelect: (i: number) => void }) {
-  const isL2Active = (startIdx: number, count: number) => selected >= startIdx && selected < startIdx + count;
-
-  return (
-    <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: cp(24), overflowY: "auto" }}>
-      <div style={{ marginBottom: cp(18), display: "flex", alignItems: "center", gap: cp(8) }}>
-        <span style={{ fontFamily: FM, fontSize: cp(9.5), color: ACCENT, background: hexToRgba(ACCENT, 0.1), padding: `${cp(2)}px ${cp(10)}px`, borderRadius: cp(20) }}>
-          L2: 2.1~2.2
-        </span>
-        <span style={{ fontFamily: FN, fontSize: cp(9.5), color: "#9ca3af" }}>노드를 클릭해 세부 내용을 확인하세요</span>
-      </div>
-
-      <FlowStart label="프로젝트 생성 시작" sub="2A. 초기·환경 설정" />
-      <ArrowDown />
-      <FlowL2Node num="2.1" title="프로젝트 초기 설정" l3Count={3} active={isL2Active(0, 3)} onClick={() => onSelect(0)} />
-      <ArrowDown />
-      <FlowL2Node num="2.2" title="프로젝트 환경 설정" l3Count={5} active={isL2Active(3, 5)} onClick={() => onSelect(3)} />
-      <ArrowDown />
-      <FlowEnd label="프로젝트 운영 준비 완료" />
-    </div>
-  );
-}
-
-/* ─── Main ─── */
+/* ── Main ───────────────────────────────────────────────────────── */
 export default function Process_G2A_Slide() {
   const [selected, setSelected] = useState(0);
-
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.tagName === "INPUT" || t.tagName === "TEXTAREA") return;
-      if (e.key === "ArrowRight") {
-        e.stopImmediatePropagation();
-        setSelected((p) => Math.min(p + 1, ITEMS.length - 1));
-      } else if (e.key === "ArrowLeft") {
-        e.stopImmediatePropagation();
-        setSelected((p) => Math.max(p - 1, 0));
-      }
+      if (e.key === "ArrowRight") { e.stopImmediatePropagation(); setSelected(p => Math.min(p+1, ITEMS.length-1)); }
+      else if (e.key === "ArrowLeft") { e.stopImmediatePropagation(); setSelected(p => Math.max(p-1, 0)); }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
   return (
-    <div style={{ width: "100%", height: "100%", background: "#fff", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: FP }}>
-      {/* 헤더 */}
-      <div style={{ height: px(34), flexShrink: 0, background: "#fff", borderBottom: `${px(0.667)}px solid #e5e7eb`, display: "flex", alignItems: "center", gap: px(8), paddingLeft: px(14) }}>
-        <span style={{ fontFamily: FP, fontSize: px(13), fontWeight: 700, color: "#111" }}>Menu Structure</span>
-        <Divider />
-        <span style={{ fontFamily: FP, fontSize: px(13), fontWeight: 700, color: ACCENT }}>2. 프로젝트 관리</span>
-        <Divider />
-        <span style={{ fontFamily: FP, fontSize: px(13), fontWeight: 700, color: ACCENT }}>2A. 프로젝트 초기 설정 · 환경 설정</span>
-        <span style={{ fontFamily: FP, fontSize: px(13), color: "#9ca3af" }}>— L2: 2.1~2.2</span>
+    <div style={{ width:"100%", height:"100%", background:"#fff", display:"flex", flexDirection:"column", overflow:"hidden", fontFamily:FP }}>
+      <div style={{ height:px(34), flexShrink:0, background:"#fff", borderBottom:`${px(0.667)}px solid #e5e7eb`, display:"flex", alignItems:"center", gap:px(8), paddingLeft:px(14) }}>
+        <span style={{ fontFamily:FP, fontSize:px(13), fontWeight:700, color:"#111" }}>Menu Structure</span>
+        <Divider/>
+        <span style={{ fontFamily:FP, fontSize:px(13), fontWeight:700, color:ACCENT }}>2. 프로젝트 관리</span>
+        <Divider/>
+        <span style={{ fontFamily:FP, fontSize:px(13), fontWeight:700, color:ACCENT }}>2A. 프로젝트 초기 설정 · 환경 설정</span>
+        <span style={{ fontFamily:FP, fontSize:px(13), color:"#9ca3af" }}>— 2.1~2.2</span>
       </div>
-
-      {/* 서브 캡션 바 */}
-      <div style={{ height: px(28), flexShrink: 0, background: "#fafafa", borderBottom: `${px(0.667)}px solid #f0f0f0`, display: "flex", alignItems: "center", paddingLeft: px(14) }}>
-        <p style={{ fontFamily: FN, fontSize: px(10.5), color: "#9ca3af", letterSpacing: "0.3px" }}>
-          프로젝트 생성 및 시스템 등록(2.1)부터 SLA·카테고리·연동·변경환경·프로젝트 키 등 상세 환경 설정(2.2)까지 프로젝트 초기 구성 전과정을 다룹니다
+      <div style={{ height:px(28), flexShrink:0, background:"#fafafa", borderBottom:`${px(0.667)}px solid #f0f0f0`, display:"flex", alignItems:"center", paddingLeft:px(14) }}>
+        <p style={{ fontFamily:FN, fontSize:px(10.5), color:"#9ca3af" }}>
+          전체 프로젝트 대시보드에서 신규 프로젝트 생성(2.1.2), 시스템 DB 등록·ID 발번(2.1.3)을 거쳐 개별 프로젝트 허브(2.1.4)로 진입합니다. PM은 카테고리, SLA, 알림, 템플릿, 변경 환경, 프로젝트 키 등 6가지 환경을 독립 병렬로 설정합니다(2.2).
         </p>
       </div>
-
-      {/* 본문 */}
-      <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+      <div style={{ flex:1, minHeight:0, display:"flex" }}>
         <ProcessLeftPanel
-          subject="최고 관리자/사내 임직원 (프로젝트 오너) / 시스템"
-          screen="프로젝트 생성 마법사 / 프로젝트 관리 화면 / 환경 설정 탭"
-          description="신규 프로젝트 생성(2.1)이 완료되면 시스템이 고유 ID를 발번합니다. 이후 프로젝트 오너는 SLA 임계치, 카테고리 트리, 외부 시스템 연동, 변경 관리 트랙 기준, 프로젝트 키 등 운영에 필요한 전체 환경을 설정합니다(2.2)."
-          version="v2.0 - 2026.03.18"
+          subject="최고 관리자(System) / PM / Agent / 시스템"
+          screen="전체 프로젝트 대시보드 / 신규 프로젝트 생성 폼 / 개별 프로젝트 대시보드 / 환경 설정 탭"
+          description="관리자 대시보드 진입 후 전체 프로젝트 현황을 조회합니다(2.1.1). '신규 생성' 선택 시 프로젝트 기본 정보를 입력하고(2.1.2), 시스템이 DB 등록·고유 ID를 발번합니다(2.1.3). 이후 개별 프로젝트 대시보드(허브)로 진입해(2.1.4), PM이 카테고리/SLA/알림/템플릿(2.2.1a~d), 변경 환경(2.2.2), 프로젝트 키(2.2.3)를 독립 병렬로 설정합니다."
+          version="v1.0 - 2026.03.19"
         >
-          <LpStandardLegend />
+          <LpStandardLegend/>
         </ProcessLeftPanel>
-
-        <CenterPanel selected={selected} onSelect={setSelected} />
-
-        <ProcessRightPanel
-          items={ITEMS}
-          selected={selected}
-          onSelect={setSelected}
-          tabAccentColor={ACCENT}
-        />
+        <CenterPanel selected={selected} onSelect={setSelected}/>
+        <ProcessRightPanel items={ITEMS} selected={selected} onSelect={setSelected} tabAccentColor={ACCENT}/>
       </div>
     </div>
   );
