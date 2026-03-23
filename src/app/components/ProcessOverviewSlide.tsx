@@ -105,8 +105,8 @@ function FigmaLeftPanel() {
           {/* 설명 텍스트 */}
           <div style={{ paddingLeft: 11, display: "flex", flexDirection: "column", marginBottom: 6 }}>
             {[
-              "DANURI 관리자 시스템은 사용자 페이지와 관리자 페이지 2가지로",
-              "크게 구분되며, 4개의 권한 체계를 바탕으로 상호 작용한다.",
+              "DANURI 관리자 시스템은 내부(데이터누리)와 외부(고객사) 2개 진영으로 구분되며,",
+              "4개 역할 등급(System / PM / Agent / Customer)을 바탕으로 상호 작용한다.",
               "데이터의 등록부터 처리 완료까지의 과정을 화면이나 데이터가",
               "아닌 업무의 개념적 흐름을 바탕으로 정의한다.",
             ].map((line, i) => (
@@ -203,30 +203,30 @@ const ROLE_ROWS = [
   {
     tierLabel: "System", tierBg: "#ede9fe", tierColor: "#7c3aed",
     tierH: 46, showTier: true,
-    badge: "시스템 관리자", badgeBg: "#ede9fe", badgeColor: "#7c3aed",
+    badge: "최고 관리자(System)", badgeBg: "#ede9fe", badgeColor: "#7c3aed",
     borderColor: "rgba(124,58,237,0.13)",
-    desc: ["이 프로그램을 수정 및 편집하는 별도의 권한"],
+    desc: ["DANURI 시스템 전사 설정, 고객사/프로젝트 최초 생성, 공통 코드 관리"],
   },
   {
-    tierLabel: "Admin", tierBg: "#dbeafe", tierColor: "#1d4ed8",
+    tierLabel: "PM", tierBg: "#dbeafe", tierColor: "#1d4ed8",
     tierH: 48, showTier: true,
-    badge: "총괄 관리자", badgeBg: "#dbeafe", badgeColor: "#1d4ed8",
+    badge: "프로젝트 관리자(PM)", badgeBg: "#dbeafe", badgeColor: "#1d4ed8",
     borderColor: "rgba(29,78,216,0.13)",
-    desc: ["각종 모니터링 및 기관 관리자 권한 처리", "하위 모든 Admin 권한 포함"],
+    desc: ["담당 프로젝트 내 환경 설정, 멤버 관리, 배포/계획 최종 승인"],
   },
   {
-    tierLabel: "", tierBg: "#dbeafe", tierColor: "#1d4ed8",
-    tierH: 48, showTier: false,
-    badge: "업무 담당자", badgeBg: "#dbeafe", badgeColor: "#1d4ed8",
+    tierLabel: "Agent", tierBg: "#dbeafe", tierColor: "#1d4ed8",
+    tierH: 48, showTier: true,
+    badge: "처리 담당자(Agent)", badgeBg: "#dbeafe", badgeColor: "#1d4ed8",
     borderColor: "rgba(29,78,216,0.13)",
-    desc: ["데이터 등록, 가공 업무 수행", "담당 프로젝트 SR 관리"],
+    desc: ["SR 요청 조치, 변경 작업 수행, 테스트 결과 등록"],
   },
   {
-    tierLabel: "User", tierBg: "#dcfce7", tierColor: "#16a34a",
+    tierLabel: "Customer", tierBg: "#dcfce7", tierColor: "#16a34a",
     tierH: 31, showTier: true,
-    badge: "사용자", badgeBg: "#dcfce7", badgeColor: "#16a34a",
+    badge: "고객사 사용자(Customer)", badgeBg: "#dcfce7", badgeColor: "#16a34a",
     borderColor: "rgba(22,163,74,0.13)",
-    desc: ["데이터 검색 및 활용", "SR 요청 생성 및 추적"],
+    desc: ["위젯/포털 SR 등록, 진행 상황 조회, 통계 조회"],
   },
 ];
 
@@ -351,7 +351,7 @@ function LegendPanel() {
         {/* 메타 정보 행들 */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {[
-            { label: "수행주체", val: "해당 없음 (개요 정의서)", bold: true },
+            { label: "수행주체", val: "최고 관리자(System) / PM / Agent / 고객사 사용자(Customer)", bold: true },
             { label: "Version",  val: "v1.0 — 2024.01.15",       mono: true },
             { label: "관련 화면", val: "없음 (문서 전용)" },
           ].map((row, i) => (
@@ -914,6 +914,12 @@ export default function ProcessOverviewSlide() {
                   </p>
                 </div>
               </div>
+
+              {/* 하단 주석 */}
+              <p style={{ fontFamily: FP, fontSize: 11.5, color: "#9ca3af", lineHeight: 1.7, paddingBottom: 12 }}>
+                ※ 기존 '사내 임직원' 등급은 역할에 따라 PM / Agent로 분리됨.&nbsp;&nbsp;
+                기존 '일반 계정'은 '고객사 사용자(Customer)'로 통합됨.
+              </p>
             </div>
           </div>
 
