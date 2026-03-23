@@ -1,438 +1,489 @@
 // DanuriFullProcessSlide.tsx
-// "0. DANURI 전체 프로세스" — 3그룹 전체 프로세스 흐름 (프로젝트 관리 → SR 관리 → 변경 관리)
+// 0.3 프로세스 전체 구조도 — 역할별 수영선 × L1 그룹 교차 다이어그램
 
-import svgPaths2 from "../../imports/svg-ys9bvnmsfm";
+import React, { useRef, useEffect, useState } from "react";
 import { ProcessLeftPanel, LpStandardLegend } from "./ProcessLeftPanel";
 
 const FP = "'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif";
-const FN = "'Noto Sans KR', sans-serif";
 const FM = "'Monaco', 'Menlo', 'Consolas', monospace";
 
-// ─── Scale ────────────────────────────────────────────────────────────────────
-const S  = 2.65;   // full-canvas scale
-const PS = S * 0.5;  // right panel scale
-const LP = S * 0.78; // left panel scale
-
+const S  = 2.65;
+const LP_SCALE = S * 0.78; // 2.067
 function px(n: number) { return Math.round(n * S); }
-function lp(n: number) { return Math.round(n * LP); }
+function lp(n: number) { return Math.round(n * LP_SCALE); }
 
-// 플로우차트 패널 전용 스케일 (4개 그룹이 가로에 맞게 들어오도록 px의 65%)
-function fp(n: number) { return Math.round(n * S * 0.65); }
+// ── Group accent colors ──────────────────────────────────────────────────────
+const G1C = "#7c3aed";
+const G2C = "#1d4ed8";
+const G3C = "#0f766e";
+const G4C = "#b45309";
 
-// ─── Process groups data with design tokens ───────────────────────────────────
+// ── Layout constants ─────────────────────────────────────────────────────────
+const NODE_H = lp(20);   // 41px — chip height
+const GAP    = lp(5);    // 10px — gap between chips
+const CPVT   = lp(8);    // 17px — cell vertical padding
+const CPHR   = lp(10);   // 21px — cell horizontal padding
+const LBL_W  = lp(110);  // 227px — lane label column width
+const HDR_H  = lp(32);   // 66px  — group header row height
+
+function laneH(n: number): number {
+  return CPVT * 2 + n * NODE_H + Math.max(0, n - 1) * GAP;
+}
+
+// Max node counts per lane (determines row heights)
+// LaneA max = G4 (10 nodes), LaneB max = G3 (3 nodes), LaneD max = G3 (9 nodes)
+const LA_H = laneH(10); // 534px
+const LB_H = laneH(3);  // 177px
+const LD_H = laneH(9);  // 483px
+
+// ── Node data ────────────────────────────────────────────────────────────────
+type NT = "screen" | "backend" | "alert";
+interface Nd { num: string; label: string; type: NT; }
+
+const CELLS: Record<string, Nd[] | null> = {
+  // ── Lane A (Internal: 최고관리자/PM/Agent) ──
+  "g1-a": [
+    { num: "1.1.4", label: "가입 승인·권한 매핑", type: "screen" },
+  ],
+  "g2-a": [
+    { num: "2.1",  label: "프로젝트 초기 설정", type: "screen" },
+    { num: "2.2",  label: "프로젝트 환경 설정", type: "screen" },
+    { num: "2.3",  label: "권한 및 멤버 관리",  type: "screen" },
+  ],
+  "g3-a": [
+    { num: "3.1.1",  label: "관리자 대시보드",  type: "screen" },
+    { num: "3.3.2a", label: "분류 검토·보정",   type: "screen" },
+    { num: "3.3.2b", label: "우선순위 평가",    type: "screen" },
+    { num: "3.4.2",  label: "담당자 수동 배정", type: "screen" },
+    { num: "3.5.1",  label: "조치·답변 등록",   type: "screen" },
+  ],
+  "g4-a": [
+    { num: "4.1.1",  label: "변경 대상 지정",   type: "screen" },
+    { num: "4.1.2",  label: "영향도 평가",       type: "screen" },
+    { num: "4.2.1b", label: "CAB 승인",          type: "screen" },
+    { num: "4.2.1c", label: "ECAB 우회 승인",    type: "screen" },
+    { num: "4.3.1",  label: "변경 작업 실행",    type: "screen" },
+    { num: "4.3.2",  label: "작업 메모 기록",    type: "screen" },
+    { num: "4.4.1",  label: "테스트 체크리스트", type: "screen" },
+    { num: "4.4.2a", label: "증빙 산출물",        type: "screen" },
+    { num: "4.5.1a", label: "배포 결과 확정",    type: "screen" },
+    { num: "4.5.2",  label: "사후 모니터링",     type: "screen" },
+  ],
+
+  // ── Lane B (Customer: 고객사 사용자) ──
+  "g1-b": [
+    { num: "1.1.2", label: "가입 · 로그인", type: "screen" },
+  ],
+  "g2-b": null, // 해당 없음
+  "g3-b": [
+    { num: "3.1.2", label: "고객사 대시보드",   type: "screen" },
+    { num: "3.2.1", label: "SR 등록",           type: "screen" },
+    { num: "3.6.1", label: "처리 결과 평가",    type: "screen" },
+  ],
+  "g4-b": [
+    { num: "4.4.2b", label: "고객사 UAT",        type: "screen" },
+    { num: "4.5.1b", label: "고객사 배포 확인",  type: "screen" },
+  ],
+
+  // ── Lane D (System: 백엔드 자동) ──
+  "g1-d": [
+    { num: "1.1.3", label: "가입 요청 접수",  type: "backend" },
+    { num: "1.1.5", label: "대시보드 라우팅", type: "backend" },
+  ],
+  "g2-d": [
+    { num: "2.1.3", label: "DB 등록·ID 발번", type: "backend" },
+  ],
+  "g3-d": [
+    { num: "3.2.2", label: "접수번호 체번",     type: "backend" },
+    { num: "3.2.3", label: "접수 확인 알림",   type: "backend" },
+    { num: "3.3.1", label: "AI 자동 분류",     type: "backend" },
+    { num: "3.4.1", label: "자동 배정 규칙",   type: "backend" },
+    { num: "3.4.3", label: "배정 알림 발송",   type: "backend" },
+    { num: "3.5.2", label: "조치 완료 알림",   type: "backend" },
+    { num: "3.5.3", label: "처리 이력 저장",   type: "backend" },
+    { num: "3.6.2", label: "Re:SR 자동 등록", type: "backend" },
+    { num: "3.6.3", label: "티켓 최종 종료",   type: "backend" },
+  ],
+  "g4-d": [
+    { num: "4.1.3",  label: "3-트랙 승인 라우팅",  type: "backend" },
+    { num: "4.2.1a", label: "표준 변경 자동 승인",  type: "backend" },
+    { num: "4.2.2",  label: "승인/반려 이력 저장",  type: "backend" },
+    { num: "4.4.3",  label: "검증 결과 판정",       type: "backend" },
+    { num: "Loop①",  label: "반려 → 4.1 롤백",      type: "alert" },
+    { num: "Loop②",  label: "실패 → 4.3 롤백",      type: "alert" },
+    { num: "4.5.3",  label: "DB 최종 잠금",          type: "backend" },
+  ],
+};
+
+// ── Static metadata ──────────────────────────────────────────────────────────
 const GROUPS = [
-  {
-    id: 1,
-    step: "01",
-    title: "사용자 관리",
-    titleEn: "USER MANAGEMENT",
-    accent: "#7c3aed",
-    gradA: "#4c1d95", gradB: "#7c3aed",
-    lightBg: "rgba(124,58,237,0.04)",
-    innerBorder: "rgba(124,58,237,0.12)",
-    badgeBg: "#ede9fe",
-    badgeText: "#4c1d95",
-    arrowCol: "#c4b5fd",
-    nodes: [
-      { label: "가입 및 로그인",    num: "1.1" },
-      { label: "권한 및 승인 관리", num: "1.2" },
-    ],
-  },
-  {
-    id: 2,
-    step: "02",
-    title: "프로젝트 관리",
-    titleEn: "PROJECT MANAGEMENT",
-    accent: "#3b82f6",
-    gradA: "#1d4ed8", gradB: "#3b82f6",
-    lightBg: "rgba(59,130,246,0.04)",
-    innerBorder: "rgba(59,130,246,0.12)",
-    badgeBg: "#dbeafe",
-    badgeText: "#1e40af",
-    arrowCol: "#93c5fd",
-    nodes: [
-      { label: "프로젝트 초기 설정", num: "2.1" },
-      { label: "프로젝트 환경 설정", num: "2.2" },
-      { label: "권한 및 멤버 관리",  num: "2.3" },
-    ],
-  },
-  {
-    id: 3,
-    step: "03",
-    title: "인시던트/SR 관리",
-    titleEn: "SR MANAGEMENT",
-    accent: "#10b981",
-    gradA: "#059669", gradB: "#34d399",
-    lightBg: "rgba(16,185,129,0.04)",
-    innerBorder: "rgba(16,185,129,0.12)",
-    badgeBg: "#d1fae5",
-    badgeText: "#065f46",
-    arrowCol: "#6ee7b7",
-    nodes: [
-      { label: "대시보드 및 요청 조회", num: "3.1" },
-      { label: "서비스 요청(SR) 등록",  num: "3.2" },
-      { label: "티켓 접수 및 분류",     num: "3.3" },
-      { label: "담당자 배정",           num: "3.4" },
-      { label: "티켓 처리 및 해결",     num: "3.5" },
-      { label: "평가 및 종료",          num: "3.6" },
-    ],
-  },
-  {
-    id: 4,
-    step: "04",
-    title: "변경 관리",
-    titleEn: "CHANGE MANAGEMENT",
-    accent: "#f59e0b",
-    gradA: "#b45309", gradB: "#fbbf24",
-    lightBg: "rgba(245,158,11,0.04)",
-    innerBorder: "rgba(245,158,11,0.12)",
-    badgeBg: "#fef3c7",
-    badgeText: "#78350f",
-    arrowCol: "#fcd34d",
-    nodes: [
-      { label: "변경 계획 수립",       num: "4.1" },
-      { label: "변경 승인 (CAB/ECAB)", num: "4.2" },
-      { label: "변경 작업 수행",       num: "4.3" },
-      { label: "테스트 및 검증",       num: "4.4" },
-      { label: "배포 및 변경 종료",    num: "4.5" },
-    ],
-  },
+  { key: "g1", num: "01", label: "사용자 관리",  accent: G1C, l2: 2 },
+  { key: "g2", num: "02", label: "프로젝트 관리", accent: G2C, l2: 3 },
+  { key: "g3", num: "03", label: "SR 관리",       accent: G3C, l2: 6 },
+  { key: "g4", num: "04", label: "변경 관리",     accent: G4C, l2: 5 },
 ];
 
-// ─── LEFT PANEL: ProcessLeftPanel 통일 스타일 ───────────────────────────────────
+const LANE_IDS = ["a", "b", "d"] as const;
+type LaneId = typeof LANE_IDS[number];
+const LANE_META: Record<LaneId, { label: string; labelColor: string; bg: string; h: number }> = {
+  a: { label: "최고 관리자\nPM / Agent",    labelColor: "#1d4ed8", bg: "#f8fafc", h: LA_H },
+  b: { label: "고객사 사용자\n(Customer)",   labelColor: "#16a34a", bg: "#f0fdf4", h: LB_H },
+  d: { label: "시스템\n백엔드 자동",         labelColor: "#64748b", bg: "#f1f5f9", h: LD_H },
+};
 
-function LeftPanel() {
+// ── NodeChip ─────────────────────────────────────────────────────────────────
+function NodeChip({ node, accent }: { node: Nd; accent: string }) {
+  const isBE = node.type === "backend";
+  const isAL = node.type === "alert";
+  const bg     = isAL ? "#fef3c7" : isBE ? "#eef2f7" : `${accent}18`;
+  const border = isAL ? "#f59e0b" : isBE ? "#94a3b8" : accent;
+  const numClr = isAL ? "#d97706" : isBE ? "#64748b" : accent;
   return (
-    <ProcessLeftPanel
-      subject="최고 관리자(System) / PM / Agent / 고객사 사용자(Customer)"
-      version="v1.0 - 2026.03.03"
-      screen="관리자 대시보드 / 고객사 대시보드"
-      description="DANURI 관리자 시스템의 전체 프로세스 흐름을 정의합니다. 사용자 관리 → 프로젝트 관리 → SR 관리(평가·종료 포함) → 변경 관리의 4개 그룹으로 구성됩니다."
-      legendTitle="범례"
+    <div style={{
+      display: "flex", alignItems: "center", gap: lp(4),
+      height: NODE_H, minHeight: NODE_H,
+      background: bg, border: `1px solid ${border}`, borderRadius: lp(5),
+      padding: `0 ${lp(6)}px`, overflow: "hidden", flexShrink: 0,
+    }}>
+      <span style={{
+        fontFamily: FM, fontSize: lp(7), fontWeight: 700,
+        color: numClr, flexShrink: 0, letterSpacing: "0.01em",
+      }}>
+        {node.num}
+      </span>
+      <span style={{
+        fontFamily: FP, fontSize: lp(8.5), fontWeight: 500, color: "#374151",
+        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+      }}>
+        {node.label}
+      </span>
+    </div>
+  );
+}
+
+// ── Arrow overlay ─────────────────────────────────────────────────────────────
+type CB = { left: number; top: number; right: number; bottom: number; cx: number; cy: number };
+function toCB(r: DOMRect, base: DOMRect): CB {
+  return {
+    left:   r.left   - base.left,
+    top:    r.top    - base.top,
+    right:  r.right  - base.left,
+    bottom: r.bottom - base.top,
+    cx: (r.left + r.right)  / 2 - base.left,
+    cy: (r.top  + r.bottom) / 2 - base.top,
+  };
+}
+
+function ArrowOverlay({ swimRef }: { swimRef: React.RefObject<HTMLDivElement | null> }) {
+  const [cells, setCells] = useState<Record<string, CB>>({});
+  const [svgW, setSvgW] = useState(0);
+  const [svgH, setSvgH] = useState(0);
+
+  useEffect(() => {
+    const measure = () => {
+      const el = swimRef.current;
+      if (!el) return;
+      const base = el.getBoundingClientRect();
+      setSvgW(base.width);
+      setSvgH(base.height);
+      const m: Record<string, CB> = {};
+      el.querySelectorAll<HTMLElement>("[data-ac]").forEach(cell => {
+        const id = cell.getAttribute("data-ac")!;
+        m[id] = toCB(cell.getBoundingClientRect(), base);
+      });
+      setCells(m);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (swimRef.current) ro.observe(swimRef.current);
+    return () => ro.disconnect();
+  }, [swimRef]);
+
+  if (!svgW) return null;
+
+  const cc = (id: string) => cells[id] as CB | undefined;
+  const g1a = cc("g1-a"), g2a = cc("g2-a"), g3a = cc("g3-a"), g4a = cc("g4-a");
+  const g1b = cc("g1-b"), g3b = cc("g3-b"), g3d = cc("g3-d");
+
+  // Horizontal S-curve arrow
+  const hArr = (
+    from: { x: number; y: number },
+    to:   { x: number; y: number },
+    color: string,
+    markId: string,
+    opts?: { dashed?: boolean; bold?: boolean; label?: string },
+  ) => {
+    const dx = to.x - from.x;
+    const cp = Math.max(Math.abs(dx) * 0.35, 30);
+    const d  = `M${from.x},${from.y} C${from.x + cp},${from.y} ${to.x - cp},${to.y} ${to.x},${to.y}`;
+    const sw = opts?.bold ? 3.5 : 2;
+    const midX = (from.x + to.x) / 2;
+    const midY = Math.min(from.y, to.y) - (opts?.bold ? 12 : 8);
+    return (
+      <g key={markId + "_arr"}>
+        <path d={d} stroke={color} strokeWidth={sw} fill="none"
+          strokeDasharray={opts?.dashed ? "6 3" : undefined}
+          markerEnd={`url(#arh-${markId})`} />
+        {opts?.label && (
+          <text x={midX} y={midY} textAnchor="middle"
+            fontSize={lp(7.5)} fontFamily={FP} fill={color} fontWeight={700}>
+            {opts.label}
+          </text>
+        )}
+      </g>
+    );
+  };
+
+  // Re:SR loop — bezier U-curve on the right edge of G3D
+  const reSrArc = (() => {
+    if (!g3d) return null;
+    const nodeY = (idx: number) => g3d.top + CPVT + idx * (NODE_H + GAP) + NODE_H / 2;
+    const y1 = nodeY(7); // index 7 = 3.6.2
+    const y2 = nodeY(0); // index 0 = 3.2.2
+    const ax = g3d.right - lp(8);
+    const br = lp(10);
+    const d  = `M${ax},${y1} C${ax + br},${y1} ${ax + br},${y2} ${ax},${y2}`;
+    return (
+      <g key="resr">
+        <path d={d} stroke={G3C} strokeWidth={1.5} fill="none"
+          strokeDasharray="6 3" markerEnd="url(#arh-g3c)" />
+        <text x={ax + br + lp(3)} y={(y1 + y2) / 2}
+          textAnchor="start" dominantBaseline="middle"
+          fontSize={lp(7)} fontFamily={FP} fill={G3C} fontWeight={700}>
+          Re:SR
+        </text>
+      </g>
+    );
+  })();
+
+  return (
+    <svg
+      style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none", overflow: "visible" }}
+      width={svgW} height={svgH}
     >
-      <LpStandardLegend />
-    </ProcessLeftPanel>
-  );
-}
-
-// ─── CENTER: Redesigned process group card components ─────────────────────────
-
-type GroupData = typeof GROUPS[number];
-
-/** 단일 스텝 노드 카드 */
-function StepNode({ node, group }: { node: GroupData["nodes"][number]; group: GroupData }) {
-  return (
-    <div style={{
-      minHeight: fp(40),
-      height: "auto",
-      background: "#fff",
-      borderRadius: fp(8),
-      borderLeft: `${fp(3.5)}px solid ${group.accent}`,
-      display: "flex", alignItems: "center",
-      padding: `${fp(7)}px ${fp(12)}px ${fp(7)}px ${fp(10)}px`,
-      gap: fp(8),
-      width: "100%", boxSizing: "border-box",
-      flexShrink: 0,
-    }}>
-      {/* 번호 배지 */}
-      <span style={{
-        display: "inline-flex", alignItems: "center", justifyContent: "center",
-        background: group.badgeBg, color: group.badgeText,
-        fontFamily: FM, fontSize: fp(8.5), fontWeight: 700,
-        borderRadius: fp(4), padding: `${fp(2)}px ${fp(6)}px`,
-        whiteSpace: "nowrap", flexShrink: 0, letterSpacing: "0.4px",
-        border: `1px solid ${group.accent}22`,
-      }}>{node.num}</span>
-      {/* 구분선 */}
-      <div style={{ width: 1, height: fp(14), background: "rgba(0,0,0,0.08)", flexShrink: 0 }} />
-      {/* 레이블 — wordBreak: keep-all 로 한글 어절 단위 줄바꿈 허용 */}
-      <span style={{
-        fontFamily: FN, fontSize: fp(11), fontWeight: 600, color: "#1f2937",
-        flex: 1, wordBreak: "keep-all", lineHeight: 1.35,
-      }}>{node.label}</span>
-    </div>
-  );
-}
-
-/** 노드 간 세로 화살표 */
-function StepArrow({ color }: { color: string }) {
-  const h = fp(18);
-  return (
-    <div style={{ display: "flex", justifyContent: "center", height: h, alignItems: "center", flexShrink: 0 }}>
-      <svg width={fp(10)} height={h} viewBox={`0 0 10 ${h}`} fill="none">
-        <line x1="5" y1="0" x2="5" y2={h - 6} stroke={color} strokeWidth="1.8" strokeOpacity="0.55" />
-        <path
-          d={`M 2.5 ${h - 8} L 5 ${h - 1} L 7.5 ${h - 8}`}
-          stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
-          strokeOpacity="0.75" fill="none"
-        />
-      </svg>
-    </div>
-  );
-}
-
-/** 프로세스 그룹 카드 (헤더 + 노드 목록) */
-function GroupCard({ group }: { group: GroupData }) {
-  return (
-    <div style={{
-      borderRadius: fp(14),
-      overflow: "hidden",
-      alignSelf: "center",
-      width: "100%",
-      boxShadow: "0 3px 14px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05), 0 0 0 1px rgba(0,0,0,0.04)",
-    }}>
-
-      {/* ── 그라디언트 헤더 ──────────────────────────────────────────────── */}
-      <div style={{
-        height: fp(40),
-        background: `linear-gradient(135deg, ${group.gradA} 0%, ${group.gradB} 100%)`,
-        display: "flex", alignItems: "center", gap: fp(9),
-        padding: `0 ${fp(12)}px`,
-        flexShrink: 0,
-        overflow: "hidden",
-      }}>
-        {/* 스텝 번호 박스 */}
-        <div style={{
-          width: fp(24), height: fp(24), borderRadius: fp(5),
-          background: "rgba(255,255,255,0.22)",
-          border: "1px solid rgba(255,255,255,0.35)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          flexShrink: 0,
-        }}>
-          <span style={{ fontFamily: FM, fontSize: fp(10), fontWeight: 700, color: "#fff", letterSpacing: "-0.5px" }}>
-            {group.step}
-          </span>
-        </div>
-
-        {/* 타이틀 */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{
-            fontFamily: FN, fontSize: fp(11), fontWeight: 700, color: "#fff",
-            lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-          }}>
-            {group.title}
-          </p>
-          <p style={{ fontFamily: FM, fontSize: fp(6.5), color: "rgba(255,255,255,0.6)", letterSpacing: "0.5px", marginTop: fp(2), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {group.titleEn}
-          </p>
-        </div>
-
-        {/* 스텝 수 배지 */}
-        <div style={{
-          background: "rgba(255,255,255,0.2)",
-          borderRadius: fp(10), border: "1px solid rgba(255,255,255,0.28)",
-          padding: `${fp(2)}px ${fp(7)}px`,
-          flexShrink: 0,
-        }}>
-          <span style={{ fontFamily: FM, fontSize: fp(8), color: "rgba(255,255,255,0.92)", letterSpacing: "0.3px", whiteSpace: "nowrap" }}>
-            {group.nodes.length} steps
-          </span>
-        </div>
-      </div>
-
-      {/* ── 노드 목록 영역 ───────────────────────────────────────────────── */}
-      <div style={{
-        background: group.lightBg,
-        borderTop: `1px solid ${group.innerBorder}`,
-        padding: fp(10),
-        display: "flex", flexDirection: "column",
-      }}>
-        {group.nodes.map((node, i) => (
-          <div key={i}>
-            <StepNode node={node} group={group} />
-            {i < group.nodes.length - 1 && <StepArrow color={group.arrowCol} />}
-          </div>
+      <defs>
+        {[
+          { id: "g2c",   color: G2C },
+          { id: "g3c",   color: G3C },
+          { id: "g4c",   color: G4C },
+          { id: "g3c-b", color: G3C },
+        ].map(({ id, color }) => (
+          <marker key={id} id={`arh-${id}`}
+            markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
+            <polygon points="0 0, 7 2.5, 0 5" fill={color} />
+          </marker>
         ))}
-      </div>
-    </div>
+      </defs>
+
+      {/* ① G1A → G2A */}
+      {g1a && g2a && hArr(
+        { x: g1a.right, y: g1a.cy },
+        { x: g2a.left,  y: g2a.cy },
+        G2C, "g2c", { label: "1.1.5a → 2.x" },
+      )}
+
+      {/* ③ G2A → G3A */}
+      {g2a && g3a && hArr(
+        { x: g2a.right, y: g2a.cy },
+        { x: g3a.left,  y: g3a.cy },
+        G3C, "g3c", { label: "설정 완료 → 운영" },
+      )}
+
+      {/* ④ G3A → G4A (bold) */}
+      {g3a && g4a && hArr(
+        { x: g3a.right, y: g3a.cy },
+        { x: g4a.left,  y: g4a.cy },
+        G4C, "g4c", { bold: true, label: "변경 필요 이관" },
+      )}
+
+      {/* ② G1B → G3B (dashed, skip G2) */}
+      {g1b && g3b && hArr(
+        { x: g1b.right, y: g1b.cy },
+        { x: g3b.left,  y: g3b.cy },
+        G3C, "g3c-b", { dashed: true, label: "1.1.5b → 3.1.2" },
+      )}
+
+      {/* ⑤ Re:SR loop */}
+      {reSrArc}
+    </svg>
   );
 }
 
-/** 그룹 간 S-커브 커넥터 */
-function GroupConnector({
-  fromY, toY, fromColor, toColor, label, condition, svgH, w,
-}: {
-  fromY: number; toY: number;
-  fromColor: string; toColor: string;
-  label: string; condition: string; svgH: number; w: number;
-}) {
-  const mx = w * 0.5;
-  const path = `M 0 ${fromY} C ${mx} ${fromY} ${mx} ${toY} ${w} ${toY}`;
-  const ah   = fp(4.5);
-  const midY = (fromY + toY) / 2;
-  // 배지: 2줄 표시용 (step 번호 + 전환 조건)
-  const bw = fp(56), bh = fp(28);
-  const gid = `connGrad_${label.replace(/[^a-z0-9]/gi, "")}`;
-
-  return (
-    <div style={{ width: w, flexShrink: 0, height: svgH, alignSelf: "center" }}>
-      <svg
-        width={w} height={svgH} viewBox={`0 0 ${w} ${svgH}`}
-        fill="none" style={{ display: "block", overflow: "visible" }}
-      >
-        <defs>
-          <linearGradient id={gid} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%"   stopColor={fromColor} stopOpacity="0.9" />
-            <stop offset="100%" stopColor={toColor}   stopOpacity="0.9" />
-          </linearGradient>
-        </defs>
-
-        {/* 글로우 */}
-        <path d={path} stroke={fromColor} strokeWidth={fp(4)} opacity={0.07} />
-        {/* 메인 커브 */}
-        <path d={path} stroke={`url(#${gid})`} strokeWidth={fp(1.8)} />
-
-        {/* 출발 원점 */}
-        <circle cx={0} cy={fromY} r={fp(3)} fill={fromColor} opacity={0.9} />
-        <circle cx={0} cy={fromY} r={fp(5.5)} fill={fromColor} opacity={0.12} />
-
-        {/* 화살촉 */}
-        <path
-          d={`M ${w - ah} ${toY - ah * 0.7} L ${w} ${toY} L ${w - ah} ${toY + ah * 0.7}`}
-          stroke={toColor} strokeWidth={fp(1.8)} strokeLinecap="round" strokeLinejoin="round"
-        />
-        {/* 도착 원점 */}
-        <circle cx={w} cy={toY} r={fp(2.5)} fill={toColor} opacity={0.85} />
-        <circle cx={w} cy={toY} r={fp(5)} fill={toColor} opacity={0.12} />
-
-        {/* 2줄 배지: 상단 구분선 구역 + 하단 조건 구역 */}
-        {/* 배지 본체 */}
-        <rect x={mx - bw / 2} y={midY - bh / 2} width={bw} height={bh} rx={fp(5)} fill="white" />
-        <rect x={mx - bw / 2} y={midY - bh / 2} width={bw} height={bh} rx={fp(5)} fill={fromColor} opacity={0.06} />
-        <rect x={mx - bw / 2} y={midY - bh / 2} width={bw} height={bh} rx={fp(5)} stroke={fromColor} strokeWidth="0.9" opacity={0.4} />
-        {/* 상단 구분선 */}
-        <line
-          x1={mx - bw / 2 + fp(5)} y1={midY} x2={mx + bw / 2 - fp(5)} y2={midY}
-          stroke={fromColor} strokeWidth="0.6" opacity={0.2}
-        />
-        {/* 1줄: step 번호 (모노, accent 색) */}
-        <text
-          x={mx} y={midY - fp(5)}
-          textAnchor="middle"
-          fontFamily="'Monaco','Menlo','Consolas',monospace"
-          fontSize={fp(7)} fontWeight="700" fill={fromColor}
-        >
-          {label}
-        </text>
-        {/* 2줄: 전환 조건 (NotoSansKR, 더 작게, 살짝 흐림) */}
-        <text
-          x={mx} y={midY + fp(9)}
-          textAnchor="middle"
-          fontFamily="'Noto Sans KR','Arial',sans-serif"
-          fontSize={fp(6)} fill={fromColor} opacity={0.72}
-        >
-          {condition}
-        </text>
-      </svg>
-    </div>
-  );
-}
-
-function FlowchartPanel() {
-  // ── 레이아웃 상수 (fp 스케일 적용) ────────────────────────────────────────────
-  const HEADER_H  = fp(40);
-  const NODE_H    = fp(40);   // 노드 기준 높이 (minHeight와 맞춤)
-  const ARW_H     = fp(18);
-  const NODES_PAD = fp(10);
-  const CONN_W    = fp(50);
-
-  const gH = (n: number) =>
-    HEADER_H + NODES_PAD * 2 + n * NODE_H + (n - 1) * ARW_H;
-
-  const MAX_H = gH(6);
-
-  const t = (n: number) => (MAX_H - gH(n)) / 2;
-
-  const nodeY = (tOff: number, idx: number) =>
-    tOff + HEADER_H + NODES_PAD + idx * (NODE_H + ARW_H) + NODE_H / 2;
-
-  const y_G1_last  = nodeY(t(2), 1);
-  const y_G2_first = nodeY(t(3), 0);
-  const y_G2_last  = nodeY(t(3), 2);
-  const y_G3_first = nodeY(t(6), 0);
-  const y_G3_last  = nodeY(t(6), 5);
-  const y_G4_first = nodeY(t(5), 0);
-
-  return (
-    <div style={{
-      flex: 1, minWidth: 0, height: "100%",
-      background: "#f4f6fb",
-      backgroundImage: `radial-gradient(circle, rgba(0,0,0,0.07) 1px, transparent 1px)`,
-      backgroundSize: `${fp(18)}px ${fp(18)}px`,
-      borderRight: `${px(0.667)}px solid #e8e8e8`,
-      display: "flex", alignItems: "center",
-      padding: `${fp(22)}px ${fp(16)}px`,
-      gap: 0,
-      overflow: "hidden",
-    }}>
-      <div style={{ flex: 1, minWidth: 0 }}><GroupCard group={GROUPS[0]} /></div>
-
-      <GroupConnector
-        fromY={y_G1_last} toY={y_G2_first}
-        fromColor={GROUPS[0].accent} toColor={GROUPS[1].accent}
-        label="1.2 → 2.1" condition="관리자 권한 획득 후" svgH={MAX_H} w={CONN_W}
-      />
-
-      <div style={{ flex: 1, minWidth: 0 }}><GroupCard group={GROUPS[1]} /></div>
-
-      <GroupConnector
-        fromY={y_G2_last} toY={y_G3_first}
-        fromColor={GROUPS[1].accent} toColor={GROUPS[2].accent}
-        label="2.3 → 3.1" condition="프로젝트 활성화 후" svgH={MAX_H} w={CONN_W}
-      />
-
-      <div style={{ flex: 1, minWidth: 0 }}><GroupCard group={GROUPS[2]} /></div>
-
-      <GroupConnector
-        fromY={y_G3_last} toY={y_G4_first}
-        fromColor={GROUPS[2].accent} toColor={GROUPS[3].accent}
-        label="3.6 → 4.1" condition="변경 수반 SR 발생 시" svgH={MAX_H} w={CONN_W}
-      />
-
-      <div style={{ flex: 1, minWidth: 0 }}><GroupCard group={GROUPS[3]} /></div>
-    </div>
-  );
-}
-
-// ─── MAIN SLIDE ───────────────────────────────────────────────────────────────
-
+// ── Main component ────────────────────────────────────────────────────────────
 export default function DanuriFullProcessSlide() {
+  const swimRef = useRef<HTMLDivElement | null>(null);
+
   return (
     <div style={{
       width: "100%", height: "100%",
-      background: "#fff",
+      background: "#fff", fontFamily: FP,
       display: "flex", flexDirection: "column",
       overflow: "hidden",
-      fontFamily: FP,
     }}>
-      {/* 헤더 */}
+
+      {/* ── Slide header ── */}
       <div style={{
-        height: px(34), flexShrink: 0,
-        background: "#fff", borderBottom: `${px(0.667)}px solid #e5e7eb`,
-        display: "flex", alignItems: "center", gap: px(8),
-        paddingLeft: px(14),
+        height: 88, background: "#fff", borderBottom: "1.5px solid #e5e7eb",
+        display: "flex", alignItems: "center", padding: "0 52px", gap: 20, flexShrink: 0,
       }}>
-        <span style={{ fontFamily: FP, fontSize: px(13), fontWeight: 700, color: "#111" }}>Menu Structure</span>
-        <div style={{ width: px(0.831), height: px(10), background: "#d9d9d9" }} />
-        <span style={{ fontFamily: FP, fontSize: px(13), fontWeight: 700, color: "#226bef" }}>0. DANURI 전체 프로세스</span>
-        <span style={{ fontFamily: FP, fontSize: px(13), color: "#9ca3af" }}>— 시스템 전체 프로세스 정의</span>
+        <span style={{ fontFamily: FP, fontSize: 24, fontWeight: 700, color: "#111827" }}>
+          Menu Structure
+        </span>
+        <div style={{ width: 1, height: 25, background: "#d9d9d9" }} />
+        <span style={{ fontFamily: FP, fontSize: 24, fontWeight: 700, color: "#5e5e5e" }}>
+          0.3. 프로세스 전체 구조도
+        </span>
+        <span style={{ fontFamily: FP, fontSize: 15, color: "#9ca3af", marginTop: 1 }}>
+          — 역할별 수영선 기반 L1 프로세스 전체 흐름
+        </span>
+        <div style={{ marginLeft: "auto" }}>
+          <div style={{
+            background: "#1f2937", color: "#fff",
+            fontFamily: FP, fontSize: 15, fontWeight: 700,
+            letterSpacing: "2px", textTransform: "uppercase",
+            padding: "6px 20px", borderRadius: 4,
+          }}>
+            SYSTEM PROCESS
+          </div>
+        </div>
       </div>
 
-      {/* 서브 캡션 */}
+      {/* ── Body ── */}
       <div style={{
-        height: px(28), flexShrink: 0,
-        background: "#fafafa", borderBottom: `${px(0.667)}px solid #f0f0f0`,
-        display: "flex", alignItems: "center", paddingLeft: px(14),
+        flex: 1, display: "flex", flexDirection: "row",
+        overflow: "hidden",
+        paddingRight: px(16),
       }}>
-        <p style={{ fontFamily: FN, fontSize: px(10.5), color: "#9ca3af", letterSpacing: "0.3px" }}>
-          사용자 관리(1) → 프로젝트 관리(2) → SR 관리(3) → 변경 관리(4) 4개 그룹의 L2 프로세스 전체 구조를 정의합니다
-        </p>
-      </div>
+        {/* Left panel */}
+        <ProcessLeftPanel
+          subject="최고 관리자(System) / PM / Agent / 고객사 사용자(Customer)"
+          screen="관리자 대시보드 / 고객사 대시보드"
+          description="DANURI 시스템의 4개 L1 프로세스를 역할별 수영선으로 표현합니다. 내부(PM/Agent)는 G1 로그인 후 G2 설정 → G3 SR 운영 → G4 변경 관리로 흐르며, 고객사(Customer)는 G1 로그인 후 G3로 직접 진입합니다. G3에서 변경 필요 건은 G4로 이관되며, 고객 불만족 시 Re:SR 신규 티켓이 자동 생성됩니다."
+        >
+          <LpStandardLegend />
+        </ProcessLeftPanel>
 
-      {/* 3-column body */}
-      <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-        <LeftPanel />
-        <FlowchartPanel />
+        {/* Swimlane container (position: relative for SVG overlay) */}
+        <div
+          ref={swimRef}
+          style={{
+            flex: 1,
+            position: "relative",
+            margin: `${lp(14)}px 0 ${lp(14)}px ${lp(14)}px`,
+            overflow: "visible",
+          }}
+        >
+          {/* CSS Grid swimlane */}
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: `${LBL_W}px 1fr 1.1fr 1.7fr 1.9fr`,
+            gridTemplateRows: `${HDR_H}px ${LA_H}px ${LB_H}px ${LD_H}px`,
+            border: "1.5px solid #cbd5e1",
+            borderRadius: lp(4),
+            overflow: "hidden",
+            width: "100%",
+          }}>
+
+            {/* Row 1: corner + group headers */}
+            <div style={{
+              gridColumn: 1, gridRow: 1,
+              background: "#1e293b",
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }}>
+              <span style={{ fontFamily: FP, fontSize: lp(8), fontWeight: 700, color: "#64748b" }}>
+                역할 \ 그룹
+              </span>
+            </div>
+
+            {GROUPS.map((g, gi) => (
+              <div key={g.key} style={{
+                gridColumn: gi + 2, gridRow: 1,
+                background: g.accent,
+                borderLeft: "1px solid rgba(255,255,255,0.2)",
+                display: "flex", alignItems: "center",
+                gap: lp(7), padding: `0 ${lp(10)}px`,
+              }}>
+                <span style={{ fontFamily: FM, fontSize: lp(10), fontWeight: 800, color: "rgba(255,255,255,0.65)", flexShrink: 0 }}>
+                  {g.num}
+                </span>
+                <span style={{ fontFamily: FP, fontSize: lp(10.5), fontWeight: 700, color: "#fff" }}>
+                  {g.label}
+                </span>
+                <div style={{
+                  marginLeft: "auto", flexShrink: 0,
+                  background: "rgba(255,255,255,0.22)",
+                  borderRadius: lp(3), padding: `${lp(2)}px ${lp(5)}px`,
+                  fontFamily: FM, fontSize: lp(7.5), fontWeight: 700, color: "#fff",
+                }}>
+                  {g.l2} L2
+                </div>
+              </div>
+            ))}
+
+            {/* Rows 2–4: lane label + 4 cells each */}
+            {LANE_IDS.map((lid, laneIdx) => {
+              const meta = LANE_META[lid];
+              return (
+                <React.Fragment key={lid}>
+                  <div style={{
+                    gridColumn: 1, gridRow: laneIdx + 2,
+                    background: meta.bg,
+                    borderTop: "1px solid #cbd5e1",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    padding: `0 ${lp(8)}px`,
+                  }}>
+                    <span style={{
+                      fontFamily: FP, fontSize: lp(9), fontWeight: 700,
+                      color: meta.labelColor, textAlign: "center",
+                      lineHeight: 1.5, whiteSpace: "pre-line",
+                    }}>
+                      {meta.label}
+                    </span>
+                  </div>
+
+                  {GROUPS.map((g, gi) => {
+                    const cellId = `${g.key}-${lid}`;
+                    const nodes = CELLS[cellId];
+                    const isEmpty = nodes === null;
+                    return (
+                      <div
+                        key={cellId}
+                        data-ac={cellId}
+                        style={{
+                          gridColumn: gi + 2, gridRow: laneIdx + 2,
+                          background: isEmpty ? "#f9fafb" : meta.bg,
+                          borderTop: "1px solid #cbd5e1",
+                          borderLeft: "1px solid #e2e8f0",
+                          padding: `${CPVT}px ${CPHR}px`,
+                          display: "flex", flexDirection: "column",
+                          gap: GAP, alignItems: "stretch",
+                        }}
+                      >
+                        {isEmpty ? (
+                          <div style={{
+                            flex: 1,
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                            border: "1px dashed #d1d5db", borderRadius: lp(5),
+                            fontFamily: FP, fontSize: lp(9), color: "#9ca3af",
+                          }}>
+                            해당 없음
+                          </div>
+                        ) : (
+                          nodes.map((nd, ni) => (
+                            <NodeChip key={ni} node={nd} accent={g.accent} />
+                          ))
+                        )}
+                      </div>
+                    );
+                  })}
+                </React.Fragment>
+              );
+            })}
+          </div>
+
+          {/* SVG arrow overlay */}
+          <ArrowOverlay swimRef={swimRef} />
+        </div>
       </div>
     </div>
   );
