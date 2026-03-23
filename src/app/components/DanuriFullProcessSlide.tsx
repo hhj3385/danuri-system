@@ -250,17 +250,18 @@ function GroupCard({ group }: { group: GroupData }) {
 
 /** 그룹 간 S-커브 커넥터 */
 function GroupConnector({
-  fromY, toY, fromColor, toColor, label, svgH, w,
+  fromY, toY, fromColor, toColor, label, condition, svgH, w,
 }: {
   fromY: number; toY: number;
   fromColor: string; toColor: string;
-  label: string; svgH: number; w: number;
+  label: string; condition: string; svgH: number; w: number;
 }) {
   const mx = w * 0.5;
   const path = `M 0 ${fromY} C ${mx} ${fromY} ${mx} ${toY} ${w} ${toY}`;
   const ah   = fp(4.5);
   const midY = (fromY + toY) / 2;
-  const bw = fp(38), bh = fp(13);
+  // 배지: 2줄 표시용 (step 번호 + 전환 조건)
+  const bw = fp(56), bh = fp(28);
   const gid = `connGrad_${label.replace(/[^a-z0-9]/gi, "")}`;
 
   return (
@@ -294,17 +295,33 @@ function GroupConnector({
         <circle cx={w} cy={toY} r={fp(2.5)} fill={toColor} opacity={0.85} />
         <circle cx={w} cy={toY} r={fp(5)} fill={toColor} opacity={0.12} />
 
-        {/* 레이블 배지 */}
-        <rect x={mx - bw / 2} y={midY - bh / 2} width={bw} height={bh} rx={fp(4)} fill="white" />
-        <rect x={mx - bw / 2} y={midY - bh / 2} width={bw} height={bh} rx={fp(4)} fill={fromColor} opacity={0.07} />
-        <rect x={mx - bw / 2} y={midY - bh / 2} width={bw} height={bh} rx={fp(4)} stroke={fromColor} strokeWidth="0.8" opacity={0.45} />
+        {/* 2줄 배지: 상단 구분선 구역 + 하단 조건 구역 */}
+        {/* 배지 본체 */}
+        <rect x={mx - bw / 2} y={midY - bh / 2} width={bw} height={bh} rx={fp(5)} fill="white" />
+        <rect x={mx - bw / 2} y={midY - bh / 2} width={bw} height={bh} rx={fp(5)} fill={fromColor} opacity={0.06} />
+        <rect x={mx - bw / 2} y={midY - bh / 2} width={bw} height={bh} rx={fp(5)} stroke={fromColor} strokeWidth="0.9" opacity={0.4} />
+        {/* 상단 구분선 */}
+        <line
+          x1={mx - bw / 2 + fp(5)} y1={midY} x2={mx + bw / 2 - fp(5)} y2={midY}
+          stroke={fromColor} strokeWidth="0.6" opacity={0.2}
+        />
+        {/* 1줄: step 번호 (모노, accent 색) */}
         <text
-          x={mx} y={midY + fp(3)}
+          x={mx} y={midY - fp(5)}
           textAnchor="middle"
-          fontFamily="'Noto Sans KR', 'Arial', sans-serif"
-          fontSize={fp(7.5)} fill={fromColor}
+          fontFamily="'Monaco','Menlo','Consolas',monospace"
+          fontSize={fp(7)} fontWeight="700" fill={fromColor}
         >
           {label}
+        </text>
+        {/* 2줄: 전환 조건 (NotoSansKR, 더 작게, 살짝 흐림) */}
+        <text
+          x={mx} y={midY + fp(9)}
+          textAnchor="middle"
+          fontFamily="'Noto Sans KR','Arial',sans-serif"
+          fontSize={fp(6)} fill={fromColor} opacity={0.72}
+        >
+          {condition}
         </text>
       </svg>
     </div>
@@ -353,7 +370,7 @@ function FlowchartPanel() {
       <GroupConnector
         fromY={y_G1_last} toY={y_G2_first}
         fromColor={GROUPS[0].accent} toColor={GROUPS[1].accent}
-        label="1.2 → 2.1" svgH={MAX_H} w={CONN_W}
+        label="1.2 → 2.1" condition="관리자 권한 획득 후" svgH={MAX_H} w={CONN_W}
       />
 
       <div style={{ flex: 1, minWidth: 0 }}><GroupCard group={GROUPS[1]} /></div>
@@ -361,7 +378,7 @@ function FlowchartPanel() {
       <GroupConnector
         fromY={y_G2_last} toY={y_G3_first}
         fromColor={GROUPS[1].accent} toColor={GROUPS[2].accent}
-        label="2.3 → 3.1" svgH={MAX_H} w={CONN_W}
+        label="2.3 → 3.1" condition="프로젝트 활성화 후" svgH={MAX_H} w={CONN_W}
       />
 
       <div style={{ flex: 1, minWidth: 0 }}><GroupCard group={GROUPS[2]} /></div>
@@ -369,7 +386,7 @@ function FlowchartPanel() {
       <GroupConnector
         fromY={y_G3_last} toY={y_G4_first}
         fromColor={GROUPS[2].accent} toColor={GROUPS[3].accent}
-        label="3.6 → 4.1" svgH={MAX_H} w={CONN_W}
+        label="3.6 → 4.1" condition="변경 수반 SR 발생 시" svgH={MAX_H} w={CONN_W}
       />
 
       <div style={{ flex: 1, minWidth: 0 }}><GroupCard group={GROUPS[3]} /></div>
