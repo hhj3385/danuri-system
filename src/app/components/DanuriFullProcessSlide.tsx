@@ -205,20 +205,21 @@ function ArrowOverlay({ swimRef }: { swimRef: React.RefObject<HTMLDivElement | n
   const g1a = cc("g1-a"), g2a = cc("g2-a"), g3a = cc("g3-a"), g4a = cc("g4-a");
   const g1b = cc("g1-b"), g3b = cc("g3-b"), g3d = cc("g3-d");
 
-  // Horizontal arrow — straight line near the TOP of the source row (avoids node chips)
-  // src/dst: full CB so we can use .top (same for all cells in the same grid row)
+  // Horizontal arrow — y = center of source cell's LAST node chip
+  // srcCount: number of nodes in the source cell
   const hArr = (
     src: CB, dst: CB,
     color: string,
     markId: string,
+    srcCount: number,
     opts?: { dashed?: boolean; bold?: boolean; label?: string },
   ) => {
-    const y   = src.top + lp(6);          // 12 px into top padding — above first chip
-    const x1  = src.right;
-    const x2  = dst.left;
-    const sw  = opts?.bold ? 3 : 1.8;
+    const y    = src.top + CPVT + Math.max(0, srcCount - 1) * (NODE_H + GAP) + NODE_H / 2;
+    const x1   = src.right;
+    const x2   = dst.left;
+    const sw   = opts?.bold ? 3 : 1.8;
     const midX = (x1 + x2) / 2;
-    const labelY = y - lp(5);             // ~10 px above arrow, in header-row bottom area
+    const labelY = y - lp(5);
     return (
       <g key={markId + "_arr"}>
         <path d={`M${x1},${y} L${x2},${y}`}
@@ -226,10 +227,14 @@ function ArrowOverlay({ swimRef }: { swimRef: React.RefObject<HTMLDivElement | n
           strokeDasharray={opts?.dashed ? "6 3" : undefined}
           markerEnd={`url(#arh-${markId})`} />
         {opts?.label && (
-          <text x={midX} y={labelY} textAnchor="middle" dominantBaseline="auto"
-            fontSize={lp(7.5)} fontFamily={FP} fill={color} fontWeight={700}>
-            {opts.label}
-          </text>
+          <>
+            <rect x={midX - lp(32)} y={labelY - lp(7)} width={lp(64)} height={lp(9)}
+              fill="#ffffff" rx={lp(2)} />
+            <text x={midX} y={labelY} textAnchor="middle" dominantBaseline="auto"
+              fontSize={lp(7.5)} fontFamily={FP} fill={color} fontWeight={700}>
+              {opts.label}
+            </text>
+          </>
         )}
       </g>
     );
@@ -277,16 +282,16 @@ function ArrowOverlay({ swimRef }: { swimRef: React.RefObject<HTMLDivElement | n
       </defs>
 
       {/* ① G1A → G2A */}
-      {g1a && g2a && hArr(g1a, g2a, G2C, "g2c", { label: "1.1.5a → 2.x" })}
+      {g1a && g2a && hArr(g1a, g2a, G2C, "g2c", 1, { label: "1.1.5a → 2.x" })}
 
       {/* ③ G2A → G3A */}
-      {g2a && g3a && hArr(g2a, g3a, G3C, "g3c", { label: "설정 완료 → 운영" })}
+      {g2a && g3a && hArr(g2a, g3a, G3C, "g3c", 3, { label: "설정 완료 → 운영" })}
 
       {/* ④ G3A → G4A (bold) */}
-      {g3a && g4a && hArr(g3a, g4a, G4C, "g4c", { bold: true, label: "변경 필요 이관" })}
+      {g3a && g4a && hArr(g3a, g4a, G4C, "g4c", 5, { bold: true, label: "변경 필요 이관" })}
 
       {/* ② G1B → G3B (dashed, skip G2) */}
-      {g1b && g3b && hArr(g1b, g3b, G3C, "g3c-b", { dashed: true, label: "1.1.5b → 3.1.2" })}
+      {g1b && g3b && hArr(g1b, g3b, G3C, "g3c-b", 1, { dashed: true, label: "1.1.5b → 3.1.2" })}
 
       {/* ⑤ Re:SR loop */}
       {reSrArc}
