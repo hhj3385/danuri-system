@@ -205,27 +205,28 @@ function ArrowOverlay({ swimRef }: { swimRef: React.RefObject<HTMLDivElement | n
   const g1a = cc("g1-a"), g2a = cc("g2-a"), g3a = cc("g3-a"), g4a = cc("g4-a");
   const g1b = cc("g1-b"), g3b = cc("g3-b"), g3d = cc("g3-d");
 
-  // Horizontal S-curve arrow
+  // Horizontal arrow — straight line near the TOP of the source row (avoids node chips)
+  // src/dst: full CB so we can use .top (same for all cells in the same grid row)
   const hArr = (
-    from: { x: number; y: number },
-    to:   { x: number; y: number },
+    src: CB, dst: CB,
     color: string,
     markId: string,
     opts?: { dashed?: boolean; bold?: boolean; label?: string },
   ) => {
-    const dx = to.x - from.x;
-    const cp = Math.max(Math.abs(dx) * 0.35, 30);
-    const d  = `M${from.x},${from.y} C${from.x + cp},${from.y} ${to.x - cp},${to.y} ${to.x},${to.y}`;
-    const sw = opts?.bold ? 3.5 : 2;
-    const midX = (from.x + to.x) / 2;
-    const midY = Math.min(from.y, to.y) - (opts?.bold ? 12 : 8);
+    const y   = src.top + lp(6);          // 12 px into top padding — above first chip
+    const x1  = src.right;
+    const x2  = dst.left;
+    const sw  = opts?.bold ? 3 : 1.8;
+    const midX = (x1 + x2) / 2;
+    const labelY = y - lp(5);             // ~10 px above arrow, in header-row bottom area
     return (
       <g key={markId + "_arr"}>
-        <path d={d} stroke={color} strokeWidth={sw} fill="none"
+        <path d={`M${x1},${y} L${x2},${y}`}
+          stroke={color} strokeWidth={sw} fill="none"
           strokeDasharray={opts?.dashed ? "6 3" : undefined}
           markerEnd={`url(#arh-${markId})`} />
         {opts?.label && (
-          <text x={midX} y={midY} textAnchor="middle"
+          <text x={midX} y={labelY} textAnchor="middle" dominantBaseline="auto"
             fontSize={lp(7.5)} fontFamily={FP} fill={color} fontWeight={700}>
             {opts.label}
           </text>
@@ -276,32 +277,16 @@ function ArrowOverlay({ swimRef }: { swimRef: React.RefObject<HTMLDivElement | n
       </defs>
 
       {/* ① G1A → G2A */}
-      {g1a && g2a && hArr(
-        { x: g1a.right, y: g1a.cy },
-        { x: g2a.left,  y: g2a.cy },
-        G2C, "g2c", { label: "1.1.5a → 2.x" },
-      )}
+      {g1a && g2a && hArr(g1a, g2a, G2C, "g2c", { label: "1.1.5a → 2.x" })}
 
       {/* ③ G2A → G3A */}
-      {g2a && g3a && hArr(
-        { x: g2a.right, y: g2a.cy },
-        { x: g3a.left,  y: g3a.cy },
-        G3C, "g3c", { label: "설정 완료 → 운영" },
-      )}
+      {g2a && g3a && hArr(g2a, g3a, G3C, "g3c", { label: "설정 완료 → 운영" })}
 
       {/* ④ G3A → G4A (bold) */}
-      {g3a && g4a && hArr(
-        { x: g3a.right, y: g3a.cy },
-        { x: g4a.left,  y: g4a.cy },
-        G4C, "g4c", { bold: true, label: "변경 필요 이관" },
-      )}
+      {g3a && g4a && hArr(g3a, g4a, G4C, "g4c", { bold: true, label: "변경 필요 이관" })}
 
       {/* ② G1B → G3B (dashed, skip G2) */}
-      {g1b && g3b && hArr(
-        { x: g1b.right, y: g1b.cy },
-        { x: g3b.left,  y: g3b.cy },
-        G3C, "g3c-b", { dashed: true, label: "1.1.5b → 3.1.2" },
-      )}
+      {g1b && g3b && hArr(g1b, g3b, G3C, "g3c-b", { dashed: true, label: "1.1.5b → 3.1.2" })}
 
       {/* ⑤ Re:SR loop */}
       {reSrArc}
