@@ -24,8 +24,8 @@ const GROUPS = [
   {
     id: 1,
     step: "01",
-    title: "회원가입/생성 및 로그인",
-    titleEn: "AUTH & LOGIN",
+    title: "사용자 관리",
+    titleEn: "USER MANAGEMENT",
     accent: "#7c3aed",
     gradA: "#4c1d95", gradB: "#7c3aed",
     lightBg: "rgba(124,58,237,0.04)",
@@ -34,8 +34,8 @@ const GROUPS = [
     badgeText: "#4c1d95",
     arrowCol: "#c4b5fd",
     nodes: [
-      { label: "회원가입/생성",  num: "1.1" },
-      { label: "로그인",    num: "1.2" },
+      { label: "가입 및 로그인",    num: "1.1" },
+      { label: "권한 및 승인 관리", num: "1.2" },
     ],
   },
   {
@@ -51,7 +51,7 @@ const GROUPS = [
     badgeText: "#1e40af",
     arrowCol: "#93c5fd",
     nodes: [
-      { label: "프로젝트 생성",      num: "2.1" },
+      { label: "프로젝트 초기 설정", num: "2.1" },
       { label: "프로젝트 환경 설정", num: "2.2" },
       { label: "권한 및 멤버 관리",  num: "2.3" },
     ],
@@ -69,9 +69,12 @@ const GROUPS = [
     badgeText: "#065f46",
     arrowCol: "#6ee7b7",
     nodes: [
-      { label: "SR 등록",       num: "3.1" },
-      { label: "티켓 접수/분류", num: "3.2" },
-      { label: "담당자 배정",   num: "3.3" },
+      { label: "대시보드 및 요청 조회", num: "3.1" },
+      { label: "서비스 요청(SR) 등록",  num: "3.2" },
+      { label: "티켓 접수 및 분류",     num: "3.3" },
+      { label: "담당자 배정",           num: "3.4" },
+      { label: "티켓 처리 및 해결",     num: "3.5" },
+      { label: "평가 및 종료",          num: "3.6" },
     ],
   },
   {
@@ -101,10 +104,10 @@ const GROUPS = [
 function LeftPanel() {
   return (
     <ProcessLeftPanel
-      subject="시스템 관리자"
+      subject="최고 관리자(System) / PM / Agent / 고객사 사용자(Customer)"
       version="v1.0 - 2026.03.03"
-      screen="-"
-      description="DANURI 관리자 시스템의 전체 프로세스 흐름을 시각적으로 정의합니다. 회원가입/생성/로그인 → 프로젝트 관리 → SR 관리 → 변경 관리의 4개 그룹으로 구성됩니다."
+      screen="관리자 대시보드 / 고객사 대시보드"
+      description="DANURI 관리자 시스템의 전체 프로세스 흐름을 정의합니다. 사용자 관리 → 프로젝트 관리 → SR 관리(평가·종료 포함) → 변경 관리의 4개 그룹으로 구성됩니다."
       legendTitle="범례"
     >
       <LpStandardLegend />
@@ -319,7 +322,7 @@ function FlowchartPanel() {
   const gH = (n: number) =>
     HEADER_H + NODES_PAD * 2 + n * NODE_H + (n - 1) * ARW_H;
 
-  const MAX_H = gH(5);
+  const MAX_H = gH(6);
 
   const t = (n: number) => (MAX_H - gH(n)) / 2;
 
@@ -329,9 +332,9 @@ function FlowchartPanel() {
   const y_G1_last  = nodeY(t(2), 1);
   const y_G2_first = nodeY(t(3), 0);
   const y_G2_last  = nodeY(t(3), 2);
-  const y_G3_first = nodeY(t(3), 0);
-  const y_G3_last  = nodeY(t(3), 2);
-  const y_G4_first = nodeY(0, 0);
+  const y_G3_first = nodeY(t(6), 0);
+  const y_G3_last  = nodeY(t(6), 5);
+  const y_G4_first = nodeY(t(5), 0);
 
   return (
     <div style={{
@@ -366,7 +369,7 @@ function FlowchartPanel() {
       <GroupConnector
         fromY={y_G3_last} toY={y_G4_first}
         fromColor={GROUPS[2].accent} toColor={GROUPS[3].accent}
-        label="3.3 → 4.1" svgH={MAX_H} w={CONN_W}
+        label="3.6 → 4.1" svgH={MAX_H} w={CONN_W}
       />
 
       <div style={{ flex: 1, minWidth: 0 }}><GroupCard group={GROUPS[3]} /></div>
@@ -405,7 +408,7 @@ export default function DanuriFullProcessSlide() {
         display: "flex", alignItems: "center", paddingLeft: px(14),
       }}>
         <p style={{ fontFamily: FN, fontSize: px(10.5), color: "#9ca3af", letterSpacing: "0.3px" }}>
-          DANURI 관리자 시스템 전체 프로세스의 흐름과 노드 구성 방식을 정의합니다
+          사용자 관리(1) → 프로젝트 관리(2) → SR 관리(3) → 변경 관리(4) 4개 그룹의 L2 프로세스 전체 구조를 정의합니다
         </p>
       </div>
 
