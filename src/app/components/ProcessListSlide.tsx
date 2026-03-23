@@ -1,6 +1,8 @@
 // ProcessListSlide.tsx
 // Canvas: 2353 × 1508 px — 표 형태 목차, 첨부 양식 스타일
 
+import React from "react";
+
 const FP = "'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif";
 const FM = "'Monaco', 'Menlo', 'Consolas', monospace";
 
@@ -20,8 +22,8 @@ const PROCESS_GROUPS = [
     title: "사용자 관리",
     color: "#7c3aed",
     items: [
-      { num: "1.1", label: "개별 사용자 회원가입 및 로그인", note: "" },
-      { num: "1.2", label: "사용자 관리 기본 설정",          note: "" },
+      { num: "1.1", label: "가입 및 로그인",    note: "" },
+      { num: "1.2", label: "권한 및 승인 관리", note: "" },
     ],
   },
   {
@@ -43,7 +45,8 @@ const PROCESS_GROUPS = [
       { num: "3.2", label: "서비스 요청(SR) 등록",  note: "" },
       { num: "3.3", label: "티켓 접수 및 분류",     note: "" },
       { num: "3.4", label: "담당자 배정",           note: "" },
-      { num: "3.5", label: "티켓 처리 및 종료",     note: "" },
+      { num: "3.5", label: "티켓 처리 및 해결",     note: "" },
+      { num: "3.6", label: "평가 및 종료",          note: "" },
     ],
   },
   {
