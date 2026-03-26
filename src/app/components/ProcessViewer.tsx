@@ -2,13 +2,25 @@ import ProcessOverviewSlide from "./ProcessOverviewSlide";
 import ProcessListSlide from "./ProcessListSlide";
 import DanuriFullProcessSlide from "./DanuriFullProcessSlide";
 import Process_G1_Slide from "./Process_G1_Slide";
-import Process_G2A_Slide from "./Process_G2A_Slide";
-import Process_G2B_Slide from "./Process_G2B_Slide";
+import Process_G1_L3_11_Slide from "./Process_G1_L3_11_Slide";
+import Process_G1_L3_12_Slide from "./Process_G1_L3_12_Slide";
+import Process_G2_L3_21_Slide from "./Process_G2_L3_21_Slide";
+import Process_G2_L3_22_Slide from "./Process_G2_L3_22_Slide";
+import Process_G2_L3_23_Slide from "./Process_G2_L3_23_Slide";
 import Process_G3A_Slide from "./Process_G3A_Slide";
+import Process_G3A_L3_31_Slide from "./Process_G3A_L3_31_Slide";
+import Process_G3A_L3_32_Slide from "./Process_G3A_L3_32_Slide";
+import Process_G3B_L3_33_Slide from "./Process_G3B_L3_33_Slide";
+import Process_G3B_L3_34_Slide from "./Process_G3B_L3_34_Slide";
+import Process_G3B_L3_35_Slide from "./Process_G3B_L3_35_Slide";
 import Process_G3B_Slide from "./Process_G3B_Slide";
 import Process_G3_L3_Slide from "./Process_G3_L3_Slide";
 import Process_G4A_Slide from "./Process_G4A_Slide";
+import Process_G4A_L3_41_Slide from "./Process_G4A_L3_41_Slide";
 import Process_G4B_Slide from "./Process_G4B_Slide";
+import Process_G4B_L3_43_Slide from "./Process_G4B_L3_43_Slide";
+import Process_G4B_L3_44_Slide from "./Process_G4B_L3_44_Slide";
+import Process_G4B_L3_45_Slide from "./Process_G4B_L3_45_Slide";
 import Process_G4_L3_Slide from "./Process_G4_L3_Slide";
 import React, { useState } from "react";
 import { exportProcessPdf, PdfProgress } from "./processPdfExport";
@@ -17,25 +29,55 @@ import { FileDown, GitBranch, ChevronLeft, ChevronRight } from "lucide-react";
 // All slides are custom components — no Figma sidebar to clip.
 const FIGMA_SIDEBAR_W = 326;
 
+// ── 슬라이드 컴포넌트 공통 Props ─────────────────────────────────────────────
+// L3 슬라이드에 주입되는 내비게이션 콜백 (L2 슬라이드는 onDrillDown 추가 가능)
+export interface SlideComponentProps {
+  /** L3 → L2 복귀 콜백 (ProcessViewer에서 주입, L3 슬라이드만 사용) */
+  onBack?: () => void;
+  /** L2 → L3 드릴다운 콜백 (l2Num: "3.3" 등을 인자로 전달) */
+  onDrillDown?: (l2Num: string) => void;
+}
+
 // ── 새 목차 기반 슬라이드 목록 ────────────────────────────────────────────────
-export const PROCESS_SLIDES = [
+// Component는 React.ComponentType<any> — onBack/onDrillDown을 추가로 수신할 수 있음
+export const PROCESS_SLIDES: Array<{
+  group: string;
+  title: string;
+  sub: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  Component: React.ComponentType<any>;
+  /** L3 슬라이드의 소속 L2 번호 (예: "3.3"). 이 값이 있으면 드릴다운 타깃으로 분류됨. */
+  parentSlide?: string;
+}> = [
   // ── 0. 프로세스 정의서 ────────────────────────────────────────────────────
   { group: "0", title: "0.1. 프로세스 정의서 개요", sub: "정의서 개요",  Component: ProcessOverviewSlide },
   { group: "0", title: "0.2. 프로세스 목차",         sub: "프로세스 목차", Component: ProcessListSlide },
   { group: "0", title: "0.3. 프로세스 전체 구조도",  sub: "L1 전체 구조", Component: DanuriFullProcessSlide },
   // ── 1. 사용자 관리 ────────────────────────────────────────────────────────
-  { group: "1", title: "1. 사용자 관리 프로세스",     sub: "1.1~1.2",      Component: Process_G1_Slide },
+  { group: "1", title: "1. 사용자 관리 프로세스",       sub: "1.1~1.2",      Component: Process_G1_Slide },
+  { group: "1", title: "1.1. 가입 및 로그인 상세",      sub: "L3 플로우",    Component: Process_G1_L3_11_Slide, parentSlide: "1.1" },
+  { group: "1", title: "1.2. 권한 및 승인 관리 상세",   sub: "L3 플로우",    Component: Process_G1_L3_12_Slide, parentSlide: "1.2" },
   // ── 2. 프로젝트 관리 ──────────────────────────────────────────────────────
-  { group: "2", title: "2A. 프로젝트 초기 설정 · 환경 설정", sub: "2.1~2.2", Component: Process_G2A_Slide },
-  { group: "2", title: "2B. 권한 및 멤버 관리",              sub: "2.3",     Component: Process_G2B_Slide },
+  { group: "2", title: "2.1. 프로젝트 초기 설정 상세",  sub: "L3 플로우",    Component: Process_G2_L3_21_Slide },
+  { group: "2", title: "2.2. 프로젝트 환경 설정 상세",  sub: "L3 플로우",    Component: Process_G2_L3_22_Slide },
+  { group: "2", title: "2.3. 권한 및 멤버 관리 상세",   sub: "L3 플로우",    Component: Process_G2_L3_23_Slide },
   // ── 3. 인시던트/요청(SR) 관리 ────────────────────────────────────────────
-  { group: "3", title: "3A. 대시보드 조회 · SR 등록",    sub: "3.1~3.2",   Component: Process_G3A_Slide },
-  { group: "3", title: "3B. 티켓 분류 · 배정 · 처리 종료", sub: "3.3~3.5", Component: Process_G3B_Slide },
-  { group: "3", title: "3-L3. AI 2-Layer 분류 상세",    sub: "3.3.1 상세", Component: Process_G3_L3_Slide },
+  { group: "3", title: "3A. 대시보드 조회 · SR 등록",      sub: "3.1~3.2",   Component: Process_G3A_Slide },
+  { group: "3", title: "3.1. 대시보드 및 요청 조회 상세",   sub: "L3 플로우",  Component: Process_G3A_L3_31_Slide, parentSlide: "3.1" },
+  { group: "3", title: "3.2. SR 등록 상세",                sub: "L3 플로우",  Component: Process_G3A_L3_32_Slide, parentSlide: "3.2" },
+  { group: "3", title: "3B. 티켓 분류 · 배정 · 처리 종료", sub: "3.3~3.5",   Component: Process_G3B_Slide },
+  { group: "3", title: "3.3. 티켓 분류 상세",              sub: "L3 플로우",  Component: Process_G3B_L3_33_Slide, parentSlide: "3.3" },
+  { group: "3", title: "3-L3. AI 2-Layer 분류 상세",      sub: "3.3.1 상세", Component: Process_G3_L3_Slide,     parentSlide: "3.3.1" },
+  { group: "3", title: "3.4. 담당자 배정 상세",            sub: "L3 플로우",  Component: Process_G3B_L3_34_Slide, parentSlide: "3.4" },
+  { group: "3", title: "3.5. 티켓 처리 및 종료 상세",      sub: "L3 플로우",  Component: Process_G3B_L3_35_Slide, parentSlide: "3.5" },
   // ── 4. 변경 관리 ──────────────────────────────────────────────────────────
-  { group: "4", title: "4A. 변경 계획 수립 · 승인",   sub: "4.1~4.2",  Component: Process_G4A_Slide },
+  { group: "4", title: "4A. 변경 계획 수립 · 승인",         sub: "4.1~4.2",  Component: Process_G4A_Slide },
+  { group: "4", title: "4.1. 변경 계획 수립 상세",          sub: "L3 플로우", Component: Process_G4A_L3_41_Slide, parentSlide: "4.1" },
+  { group: "4", title: "4-L3. CAB/ECAB 승인 상세",         sub: "4.2 상세",  Component: Process_G4_L3_Slide,     parentSlide: "4.2" },
   { group: "4", title: "4B. 변경 작업 · 테스트 · 배포 종료", sub: "4.3~4.5", Component: Process_G4B_Slide },
-  { group: "4", title: "4-L3. CAB/ECAB 승인 상세",    sub: "4.2 상세",  Component: Process_G4_L3_Slide },
+  { group: "4", title: "4.3. 변경 작업 수행 상세",          sub: "L3 플로우", Component: Process_G4B_L3_43_Slide, parentSlide: "4.3" },
+  { group: "4", title: "4.4. 테스트 및 검증 상세",          sub: "L3 플로우", Component: Process_G4B_L3_44_Slide, parentSlide: "4.4" },
+  { group: "4", title: "4.5. 배포 및 변경 종료 상세",       sub: "L3 플로우", Component: Process_G4B_L3_45_Slide, parentSlide: "4.5" },
 ];
 
 // ── 그룹 메타 (사이드바 섹션 헤더 표시용) ──────────────────────────────────────
@@ -505,6 +547,29 @@ export function ProcessViewer({
   if (!slide) return null;
   const { Component } = slide;
 
+  // ── 드릴다운: L2 노드 클릭 → L3 슬라이드 이동 ──────────────────
+  const handleDrillDown = onNavigate
+    ? (l2Num: string) => {
+        const l3Idx = PROCESS_SLIDES.findIndex((s) => s.parentSlide === l2Num);
+        if (l3Idx !== -1) onNavigate(l3Idx);
+      }
+    : undefined;
+
+  // ── 뒤로가기: L3 → 소속 L2 복귀 (같은 그룹의 앞 슬라이드) ─────
+  const handleBack = onNavigate && slide.parentSlide
+    ? () => {
+        // 현재 슬라이드보다 앞에 있는 같은 그룹 non-L3 슬라이드를 찾음
+        let parentIdx = -1;
+        for (let i = slideIndex - 1; i >= 0; i--) {
+          if (!PROCESS_SLIDES[i].parentSlide && PROCESS_SLIDES[i].group === slide.group) {
+            parentIdx = i;
+            break;
+          }
+        }
+        onNavigate(parentIdx !== -1 ? parentIdx : Math.max(0, slideIndex - 1));
+      }
+    : undefined;
+
   // 모든 슬라이드가 커스텀 컴포넌트이므로 사이드바 클리핑 없음
   const clipLeft = 0;
 
@@ -530,7 +595,7 @@ export function ProcessViewer({
           height: "100%",
         }}
       >
-        <Component />
+        <Component onBack={handleBack} onDrillDown={handleDrillDown} />
       </div>
 
       {/* Transparent clickable hotspots over green-bordered process elements */}

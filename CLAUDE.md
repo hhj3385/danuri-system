@@ -67,3 +67,39 @@ updated: YYYY-MM-DD
 
 `src/app/components/_deprecated/` — 구 네이밍(`Process22Slide.tsx` 등) 9개 파일 보관.
 신버전(`Process_2_2_Slide.tsx`)이 모두 대체 완료되어 PROCESS_SLIDES에 미등록 상태.
+
+---
+
+## Gstack 스킬 활용 (DANURI 전용 워크플로)
+
+**gstack 설치 경로**: `~/.claude/skills/gstack`
+
+웹 브라우징은 반드시 `/browse` 사용. `mcp__claude-in-chrome__*` 금지.
+
+### DANURI 슬라이드 개발 워크플로
+
+```
+새 슬라이드 작업:
+/plan-eng-review  → 구조 설계 검토 (PROCESS_RULES.md 준수 확인)
+     ↓
+  구현
+     ↓
+/review           → 코드 리뷰 (스케일 함수, 공유 패널 규칙 준수 검증)
+     ↓
+/qa               → localhost:5173에서 슬라이드 렌더링 검증
+     ↓
+/ship             → 커밋 분할 + PR 생성
+```
+
+### 주요 활용 시나리오
+
+| 상황 | 사용 스킬 |
+|------|---------|
+| 미구현 G2A/G2B 슬라이드 개발 전 | `/plan-eng-review` |
+| 슬라이드 코드 품질 검토 | `/review` |
+| 브라우저에서 렌더링 확인 | `/qa` 또는 `/browse` |
+| Figma와 실제 구현 비교 | `/browse` |
+| 주간 개발 현황 회고 | `/retro` |
+| 보안 감사 (향후) | `/cso` |
+
+> **스킬이 보이지 않을 때**: `cd ~/.claude/skills/gstack && ./setup` 재실행
